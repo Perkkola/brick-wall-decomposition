@@ -1,0 +1,122 @@
+{
+ "N": 15552,
+ "loops": 88,
+ "max_residual": 5.531968166720545e-13,
+ "sigma_unmatched": 0,
+ "n_real_at_p0": 260,
+ "p0_unitary": 2.2604909396886867e-15,
+ "min_invariant_distance": 0.009439452907568889,
+ "group_loops": [
+  {
+   "forward": {
+    "resolved": 15549,
+    "collision_paths": 2
+   },
+   "forward_tight": {
+    "resolved": 15551,
+    "collision_paths": 0
+   },
+   "backward": {
+    "targets": 1,
+    "matched": 0,
+    "resolved": 15551
+   },
+   "forced_last": true,
+   "unresolved": 0,
+   "complete": true,
+   "time": 7018.407390832901
+  },
+  {
+   "forward": {
+    "resolved": 15545,
+    "collision_paths": 4
+   },
+   "forward_tight": {
+    "resolved": 15550,
+    "collision_paths": 0
+   },
+   "backward": {
+    "targets": 2,
+    "matched": 0,
+    "resolved": 15550
+   },
+   "unresolved": 2,
+   "complete": false,
+   "time": 7196.983107089996
+  },
+  {
+   "forward": {
+    "resolved": 15548,
+    "collision_paths": 2
+   },
+   "forward_tight": {
+    "resolved": 15550,
+    "collision_paths": 0
+   },
+   "backward": {
+    "targets": 2,
+    "matched": 1,
+    "resolved": 15551
+   },
+   "forced_last": true,
+   "unresolved": 0,
+   "complete": true,
+   "time": 7133.617938041687
+  },
+  {
+   "forward": {
+    "resolved": 15549,
+    "collision_paths": 0
+   },
+   "forward_tight": {
+    "resolved": 15549,
+    "collision_paths": 0
+   },
+   "backward": {
+    "targets": 3,
+    "matched": 0,
+    "resolved": 15549
+   },
+   "unresolved": 3,
+   "complete": false,
+   "time": 6368.970338821411
+  }
+ ],
+ "group": {
+  "loops_recorded": 92,
+  "components_all_loops": 1,
+  "complete_generators": 2,
+  "components_generators": 1,
+  "generator_parity": [
+   "odd",
+   "even"
+  ],
+  "generator_cycle_types": [
+   [
+    8330,
+    2732,
+    2420,
+    1464,
+    334,
+    194
+   ],
+   [
+    6863,
+    4495,
+    2837,
+    397,
+    182,
+    175
+   ]
+  ],
+  "random_words_tested": 400,
+  "prime_cycle_above_half": null,
+  "conclusion": "no long prime cycle found: imprimitive or small group (investigate block systems)"
+ },
+ "real_pipeline": {
+  "restarts": 40,
+  "distinct_orbits_matched": 11,
+  "unmatched_solutions": 0,
+  "all_matched_are_sigma_fixed": true
+ }
+}

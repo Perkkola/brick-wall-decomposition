@@ -1,0 +1,21 @@
+{
+ "N": 15552,
+ "loops": 88,
+ "max_residual": 5.531968166720545e-13,
+ "sigma_unmatched": 0,
+ "n_real_at_p0": 260,
+ "p0_unitary": 2.2604909396886867e-15,
+ "min_invariant_distance": 0.009439452907568889,
+ "group": {
+  "loops_recorded": 88,
+  "components_all_loops": 1,
+  "complete_generators": 0,
+  "conclusion": "no complete permutation available"
+ },
+ "real_pipeline": {
+  "restarts": 40,
+  "distinct_orbits_matched": 11,
+  "unmatched_solutions": 0,
+  "all_matched_are_sigma_fixed": true
+ }
+}

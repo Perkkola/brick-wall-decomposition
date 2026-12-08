@@ -1,0 +1,14 @@
+all-orbit sweep: 15521 orbits to delta = 1e-4, 1e-5
+sweep done in 444s, wrote /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/results/toffoli_isolated_all.npz
+  all-orbit sweep, orbits: 15521
+  all-orbit sweep, reached_1e-4: 15424
+  all-orbit sweep, reached_1e-5: 14355
+  all-orbit sweep, s64/s1 at 1e-5: max, 99.9%, median: [1.3493855034670933e-06, 9.03192548320766e-07, 3.8164502809235655e-08]
+  all-orbit sweep, s64 ratio 1e-5/1e-4: max, 99%, median: [1.4946546673568077, 0.10416810241517191, 0.09993463543467077]
+  all-orbit sweep, s64 ratio 1e-4/1e-3: max, 99%, median: [2.2729504071476367, 0.14221631153613798, 0.09903937840254196]
+  all-orbit sweep, orbits with s64 ratio 1e-5/1e-4 > 0.3: 5
+  all-orbit sweep, orbits with s64/s1 > 1e-4 at 1e-5: 0
+  all-orbit sweep, n_below_gap at 1e-5 (component dimension) histogram: {'5': 15, '6': 1140, '7': 6989, '8': 942, '9': 79, '10': 35, '11': 67, '12': 1641, '13': 23, '14': 35, '15': 785, '16': 876, '17': 132, '18': 963, '19': 34, '20': 67, '21': 4, '22': 5, '23': 1, '24': 1, '25': 3, '26': 8, '27': 6, '28': 6, '29': 7, '30': 3, '31': 19, '32': 5, '33': 6, '34': 16, '35': 6, '36': 30, '37': 5, '38': 5, '39': 7, '40': 313, '41': 5, '42': 71}
+  all-orbit sweep, not reached 1e-5: n_below_gap at last stage: {'12': 1, '13': 2, '14': 3, '15': 3, '16': 1, '17': 5, '18': 5, '19': 3, '20': 4, '21': 5, '22': 8, '23': 3, '24': 6, '25': 7, '26': 9, '27': 12, '28': 19, '29': 28, '30': 38, '31': 24, '32': 65, '33': 80, '34': 82, '35': 71, '36': 91, '37': 54, '38': 58, '39': 77, '40': 176, '41': 86, '42': 140}
+  all-orbit sweep, not reached 1e-5: mindet < 1e-3: 1116
+  all-orbit sweep, unitary (asym < 1e-4) at last stage: 576

@@ -1,0 +1,12 @@
+75 sheets moved by the loop of radius 0.01
+centre 0+0j r 0.005: cycles [[462, 4069], [973, 12951], [1238, 12973, 13633], [1919, 9852], [2107, 14221], [2308, 12971], [2789, 5406], [3659, 14717], [3793, 3831], [4910, 4927], [7234, 14735], [8616, 12855], [13012, 15547], [14704, 15316]] parity 1 unresolved [] outside [] 20s
+odd sub-loop found: the monodromy group is the full wreath product
+centre 0+0j r 0.0025: cycles [[462, 4069], [973, 12951], [1238, 12973], [13012, 15547]] parity 0 unresolved [] outside [] 18s
+centre 0+0j r 0.00125: cycles [] parity 0 unresolved [] outside [] 13s
+centre 0+0j r 0.000625: cycles [] parity 0 unresolved [] outside [] 17s
+centre -0.005-0.005j r 0.0035: cycles [[2591, 12025], [4437, 6733], [9973, 13332]] parity 1 unresolved [] outside [] 19s
+odd sub-loop found: the monodromy group is the full wreath product
+centre -0.005+0.005j r 0.0035: cycles [[2438, 10203], [9027, 9516]] parity 0 unresolved [] outside [] 19s
+centre 0.005-0.005j r 0.0035: cycles [[2308, 12971], [2385, 6287]] parity 0 unresolved [] outside [] 19s
+centre 0.005+0.005j r 0.0035: cycles [[331, 8467], [1264, 5856], [3410, 9539], [3906, 9987], [5205, 11223], [5910, 8994], [7464, 11499]] parity 1 unresolved [] outside [] 19s
+odd sub-loop found: the monodromy group is the full wreath product

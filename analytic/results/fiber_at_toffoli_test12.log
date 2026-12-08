@@ -1,0 +1,126 @@
+Fatal Python error: Fatal Python error: Fatal Python error: Fatal Python error: Fatal Python error: Fatal Python error: Fatal Python error: Fatal Python error: AbortedAborted
+
+AbortedCurrent thread 0x
+
+AbortedAbortedAborted
+
+AbortedCurrent thread 0xCurrent thread 0x00000001fc6a224000000001fc6a224000000001fc6a2240 (most recent call first):
+ (most recent call first):
+
+
+  File 
+
+"Aborted/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.pyThread 0x
+
+
+
+
+
+000000016fa5b000 (most recent call first):
+Current thread 0x  File   File "" (most recent call first):
+00000001fc6a2240, line   File 59/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.pyCurrent thread 0x""Current thread 0x, line 00000001fc6a224000000001fc6a2240/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/.venv/lib/python3.12/site-packages/numpy/_core/einsumfunc.pyCurrent thread 0x"" (most recent call first):
+ (most recent call first):
+  File 00000001fc6a2240  File  (most recent call first):
+, line "  File 252 in  in " (most recent call first):
+1608"  File /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/.venv/lib/python3.12/site-packages/numpy/_core/einsumfunc.py in /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py""main, line 
+/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/.venv/lib/python3.12/site-packages/numpy/linalg/_linalg.py1608/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py  File /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py""jacobianeinsum"<string>, line  in 463
+" in "  File solve, line einsum
+"
+
+, line   File , line , line 1 in "59  File   File 67" in "/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py355jacobian"/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py"
+ in  in "<module>_minnorm/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py, line 
+  File ", line /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py", line 
+59 in , line jacobian5867108  File  in velocity in "_minnorm
+  File 
+
+" in wait  File /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py"jacobian
+"/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py"
+, line "  File 108  File /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py" in , line   File """/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.pyvelocity, line , line 108/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/queues.py
+", line 108"108 in velocity in 92 in   File " in 
+velocity, line newton  File velocity"/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py"
+/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py
+  File "  File 251 in /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py
+"", line   File _feed"114
+, line  in   File "/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.pytrack/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py"
+  File "/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py", line 52 in _work
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line 213 in _process_chunk
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line 264 in _process_worker
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py"117" in "/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.pytrack, line ", line , line 114/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/homotopy.py115108 in run
+, line 1012 in "
+, line  in   File 122track  File "run
+ in  in track
+  File 
+"track"  File   File /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py"
+, line ""/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py, line "48, line 314"" in , line , line  in 481075/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py_work
+_bootstrap  File  in  in   File 115 in track
+  File 
+"_bootstrap_inner_work
+""/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py"  File /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py", line 1032 in _bootstrap", line 48 in _work, line 52 in _work
+  File   File ""/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line 213 in , line 
+"/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py_process_chunk"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py
+  File ""135/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py  File ", line 213 in , line 
+ in 52, line _process_chunk_main
+" in _work
+, line 
+213213
+  File   File Thread 0x in  in 000000016ea4f000_process_chunk"_process_chunk
+
+"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py"  File "" (most recent call first):
+/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py"  File /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py, line 213 in "  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line , line "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py122, line 264  File 264 in /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/selectors.py" in , line _process_chunk" in 
+spawn_main, line _process_worker
+
+  File _process_worker
+  File "  File ""  File /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py"<string>"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py, line "415, line "1264" in /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py264"<module> in  in 
+_process_worker, line /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.pyselect108"
+ in 
+  File _process_worker
+  File , line 108 in   File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py""/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py, line 108 in run
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py", line 314 in _bootstrap
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py", line 264 in _process_worker
+  File  in run
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/connection.py", line 1136 in wait
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line 425 in wait_result_broken_or_wakeup
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py", line 352 in run
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py", line 1075 in _bootstrap_inner
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py", line 1032 in _bootstrap
+
+Current thread 0x""/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py", line "108 in 00000001fc6a2240 (most recent call first):
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/threading.py", line 355 in , line 314 in _bootstrap
+  File run, line wait
+Extension modules: 135" in 
+  File "numpy._core._multiarray_umath/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py", line 135 in _main/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/_base.pyrun, ", line , line 451 in result
+  File _main
+108 in run
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/_base.py", line 
+"numpy.linalg._umath_linalg317 in _result_or_cancel
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/_base.py", line 619 in result_iterator
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/concurrent/futures/process.py
+
+  File   File ",   File /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py""/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py, line _cyutility, line ", 636"" in scipy._cyutility, line , /Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py_chain_from_iterable_of_lists314""122, line  in scipy._lib._ccallback_c122 in 
+/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/process.py,   File spawn_main, line "_bootstrap in "
+spawn_mainscipy.linalg._fblas  File , scipy.linalg._flapack"/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py", scipy.linalg._batched_linalg314 in _bootstrap
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py"
+  File "<string>, line /Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py"135 in , numpy.random._common, line 79 in main
+  File "/Users/frans.perkkola/Documents/personal/brick-wall-decomposition/analytic/fiber_at_toffoli.py", , line 113 in <module>
+
+  File "<string>", line 1 in <module>
+, line 314 in _bootstrap
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py", line 135 in _main
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py", line 122_main
+numpy.random.bit_generator", line 1 in <module>
+
+Extension modules: numpy._core._multiarray_umath, numpy.random._bounded_integers, numpy.random._pcg64, numpy.random._generator, numpy.random._mt19937, numpy.random._philox, numpy.random._sfc64 in spawn_main
+  File 
+Extension modules: 
+Extension modules: numpy._core._multiarray_umath, line ", numpy.linalg._umath_linalg135 in _main
+  File "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py"<string>, line 122 in , numpy.linalg._umath_linalg", line 1 in <module>  File , "/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/spawn.py"spawn_main
+  File numpy._core._multiarray_umath
+, line 122 in spawn_main
+  File "<string>", line 1 in <module>
+, _cyutility, , , _cyutilitynumpy.random.mtrandnumpy.linalg._umath_linalg, "<string>", line 1 in <module>
+, _cyutility, scipy._cyutilityscipy._cyutility, scipy._lib._ccallback_cscipy._cyutility, scipy.linalg._fblas, scipy._lib._ccallback_c, scipy.linalg._fblas, scipy._lib._ccallback_c, scipy.linalg._flapack, scipy.linalg._flapack, scipy.linalg._fblas, scipy.linalg._batched_linalg, scipy.linalg._flapack, scipy.linalg._batched_linalg
+Extension modules: numpy._core._multiarray_umath, numpy.linalg._umath_linalg, _cyutility, scipy._cyutility, scipy._lib._ccallback_c, scipy.linalg._fblas, scipy.linalg._flapack, scipy.linalg._batched_linalg, scipy.linalg._batched_linalg, scipy.linalg._cythonized_array_utils, scipy.linalg._solve_toeplitz, scipy.linalg._internal_matfuncs, scipy.linalg._linalg_pythran, scipy.linalg.cython_blas, scipy.linalg.cython_lapack, scipy.linalg._decomp_update, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, scipy.sparse._sparsetools, _csparsetools, scipy.sparse._csparsetools, scipy.sparse.linalg._dsolve._superlu, scipy.sparse.linalg._eigen.arpack._arpacklib, scipy.sparse.linalg._propack, scipy.optimize._group_columns, scipy._lib.messagestream, scipy.optimize._trlib._trlib, scipy.optimize._lbfgsb, _moduleTNC, scipy.optimize._moduleTNC, scipy.optimize._slsqplib, scipy.optimize._minpack, scipy.optimize._lsq.givens_elimination, scipy.optimize._zeros, scipy._lib._uarray._uarray, scipy.special._ufuncs_cxx, scipy.special._ellip_harm_2, scipy.special._special_ufuncs
+Extension modules: numpy._core._multiarray_umath, numpy.random._common, numpy.random.bit_generator, numpy.random._bounded_integers, numpy.random._pcg64, numpy.random._generator, numpy.random._mt19937, numpy.random._philox, numpy.random._sfc64
+Extension modules: , numpy.random.mtrand, numpy.random._pcg64, numpy.random._generator, numpy.random._mt19937, numpy.random._common, scipy.special._gufuncs, , scipy.special._ufuncsnumpy._core._multiarray_umath, scipy.special._specfunnumpy.random._philox, scipy.special._comb, numpy.random.bit_generator, numpy.random._sfc64, scipy.linalg._cythonized_array_utils, scipy.linalg._decomp_interpolative, , , , , numpy.linalg._umath_linalgscipy.optimize._bglu_densescipy.linalg._solve_toeplitz, scipy.optimize._lsap, , numpy.random._common, , numpy.linalg._umath_linalgscipy.linalg._internal_matfuncsnumpy.random.mtrand, , numpy.random.bit_generatornumpy.random._bounded_integers, _cyutility, numpy.random._bounded_integers, scipy.spatial._ckdtree, , numpy.random._pcg64scipy._cyutilityscipy.linalg._linalg_pythran, _cyutility, numpy.random._generator, , , numpy.random._pcg64, scipy._lib._ccallback_c, , numpy.random._generator, scipy._cyutilityscipy.spatial._hausdorff, scipy.linalg._cythonized_array_utilsscipy.linalg.cython_blasnumpy.random._mt19937, numpy.random._mt19937, scipy.linalg.cython_lapack, , , scipy.linalg._fblasnumpy.random._philoxscipy._lib._ccallback_c, numpy.random._sfc64, numpy.random.mtrand, scipy.linalg._fblas, scipy.linalg._flapack, scipy.linalg._batched_linalg, numpy.random._philox, numpy.random._sfc64, numpy.random.mtrand, scipy.linalg._cythonized_array_utils, scipy.linalg._solve_toeplitz, , scipy.linalg._internal_matfuncs, scipy.spatial._distance_wrap, scipy.linalg._decomp_updatescipy.linalg._solve_toeplitz, scipy.linalg._flapack, scipy.linalg._internal_matfuncsnumpy.random._common, scipy.linalg._linalg_pythran, , scipy.linalg.cython_blas, , scipy.linalg._cythonized_array_utils, scipy.linalg.cython_lapack, , scipy.linalg._linalg_pythran, , scipy.linalg._decomp_updatenumpy.random.bit_generatorscipy.linalg._batched_linalg, , scipy.spatial._qhull, scipy.linalg.cython_blas, scipy.spatial._voronoinumpy.random._bounded_integersscipy.linalg._solve_toeplitzscipy.sparse._sparsetools, scipy.spatial.transform._rotation_cy, scipy.spatial.transform._rigid_transform_cy, scipy.optimize._direct (total: 59)
+, scipy.linalg.cython_lapack, numpy.random._common, , , scipy.linalg._internal_matfuncsscipy.sparse._sparsetools, numpy.random._pcg64_csparsetools, , , , scipy.linalg._decomp_update, numpy.random.bit_generatornumpy.random._generator, numpy.random._bounded_integers, numpy.random._pcg64, numpy.random._generator, , numpy.random._mt19937, numpy.random._philoxscipy.sparse._csparsetools_csparsetools, , scipy.sparse._csparsetoolsscipy.linalg._linalg_pythran, scipy.sparse._sparsetoolsnumpy.random._mt19937, numpy.random._philox, _csparsetools, scipy.sparse._csparsetools, scipy.linalg.cython_blas, numpy.random._sfc64, numpy.random.mtrand, scipy.sparse.linalg._dsolve._superlu, numpy.random._sfc64, , numpy.random.mtrand, scipy.linalg.cython_lapack, scipy.linalg._cythonized_array_utils, scipy.linalg._decomp_update, scipy.sparse.linalg._dsolve._superluscipy.sparse.linalg._eigen.arpack._arpacklib, scipy.sparse.linalg._dsolve._superlu, scipy.sparse.linalg._eigen.arpack._arpacklib, scipy.sparse.linalg._propack, scipy.sparse.linalg._propack, scipy.optimize._group_columns, scipy._lib.messagestream, scipy.optimize._trlib._trlib, scipy.optimize._lbfgsb, _moduleTNC, scipy.optimize._moduleTNC, scipy.optimize._slsqplib, scipy.optimize._minpack, scipy.optimize._lsq.givens_elimination, scipy.optimize._zeros, scipy._lib._uarray._uarray, scipy.special._ufuncs_cxx, scipy.special._ellip_harm_2, scipy.special._special_ufuncs, scipy.special._gufuncs, scipy.special._ufuncs, scipy.special._specfun, scipy.special._comb, scipy.linalg._decomp_interpolative, scipy.optimize._bglu_dense, scipy.optimize._lsap, scipy.spatial._ckdtree, scipy.spatial._hausdorff, scipy.spatial._distance_wrap, scipy.spatial._qhull, scipy.spatial._voronoi, scipy.spatial.transform._rotation_cy, scipy.spatial.transform._rigid_transform_cy, scipy.optimize._direct, scipy.linalg._matfuncs_sqrtm_triu (total: 60)

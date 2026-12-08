@@ -1,0 +1,93 @@
+loop   1:     2 solutions (+1), failed paths 0, collisions 0, quiet 0, 4s
+loop   2:     4 solutions (+2), failed paths 0, collisions 0, quiet 0, 4s
+loop   3:     8 solutions (+4), failed paths 0, collisions 0, quiet 0, 4s
+loop   4:    16 solutions (+8), failed paths 0, collisions 0, quiet 0, 8s
+loop   5:    32 solutions (+16), failed paths 0, collisions 0, quiet 0, 17s
+loop   6:    64 solutions (+32), failed paths 0, collisions 0, quiet 0, 26s
+loop   7:   127 solutions (+63), failed paths 0, collisions 0, quiet 0, 39s
+loop   8:   253 solutions (+126), failed paths 0, collisions 0, quiet 0, 114s
+loop   9:   498 solutions (+245), failed paths 2, collisions 0, quiet 0, 337s
+/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+olutions (+2459), failed paths 146, collisions 0, quiet 0, 619s
+loop  14:  9124 solutions (+3373), failed paths 380, collisions 0, quiet 0, 1320s
+/Users/frans.perkkola/.local/share/uv/python/cpython-3.12.13-macos-aarch64-none/lib/python3.12/multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear to be 5 leaked semaphore objects to clean up at shutdown
+  warnings.warn('resource_tracker: There appear to be %d '
+resuming: 9124 solutions, 14 loops recorded, mode batch, quiet 0
+sigma closure: +3685 -> 12809 solutions
+loop  15: 13998 solutions (+703 tracked, +486 sigma), tracked 4185, failed paths 191, collisions 0, quiet 0 [batch], 716s
+loop  16: 14340 solutions (+185 tracked, +157 sigma), tracked 1689, failed paths 109, collisions 0, quiet 0 [batch], 379s
+loop  17: 14456 solutions (+62 tracked, +54 sigma), tracked 842, failed paths 33, collisions 0, quiet 0 [batch], 174s
+loop  18: 14535 solutions (+41 tracked, +38 sigma), tracked 616, failed paths 18, collisions 0, quiet 0 [batch], 131s
+loop  19: 14597 solutions (+32 tracked, +30 sigma), tracked 579, failed paths 21, collisions 0, quiet 0 [batch], 127s
+loop  20: 14654 solutions (+30 tracked, +27 sigma), tracked 562, failed paths 20, collisions 0, quiet 0 [batch], 128s
+loop  21: 14702 solutions (+26 tracked, +22 sigma), tracked 557, failed paths 22, collisions 0, quiet 0 [batch], 120s
+loop  22: 14739 solutions (+19 tracked, +18 sigma), tracked 548, failed paths 23, collisions 0, quiet 0 [batch], 127s
+loop  23: 14796 solutions (+31 tracked, +26 sigma), tracked 537, failed paths 27, collisions 0, quiet 0 [batch], 128s
+loop  24: 14856 solutions (+32 tracked, +28 sigma), tracked 557, failed paths 28, collisions 0, quiet 0 [batch], 147s
+loop  25: 14905 solutions (+28 tracked, +21 sigma), tracked 560, failed paths 31, collisions 0, quiet 0 [batch], 196s
+loop  26: 14962 solutions (+31 tracked, +26 sigma), tracked 549, failed paths 23, collisions 0, quiet 0 [batch], 130s
+loop  27: 14996 solutions (+19 tracked, +15 sigma), tracked 557, failed paths 23, collisions 0, quiet 0 [batch], 121s
+loop  28: 15037 solutions (+21 tracked, +20 sigma), tracked 534, failed paths 35, collisions 0, quiet 0 [batch], 129s
+loop  29: 15072 solutions (+18 tracked, +17 sigma), tracked 541, failed paths 41, collisions 0, quiet 0 [batch], 135s
+loop  30: 15100 solutions (+14 tracked, +14 sigma), tracked 535, failed paths 21, collisions 0, quiet 0 [batch], 102s
+loop  31: 15120 solutions (+11 tracked, +9 sigma), tracked 528, failed paths 18, collisions 0, quiet 0 [batch], 99s
+loop  32: 15145 solutions (+13 tracked, +12 sigma), tracked 520, failed paths 25, collisions 0, quiet 0 [batch], 125s
+loop  33: 15184 solutions (+20 tracked, +19 sigma), tracked 525, failed paths 26, collisions 0, quiet 0 [batch], 106s
+loop  34: 15207 solutions (+13 tracked, +10 sigma), tracked 539, failed paths 30, collisions 0, quiet 0 [batch], 107s
+loop  35: 15227 solutions (+11 tracked, +9 sigma), tracked 523, failed paths 25, collisions 0, quiet 0 [batch], 118s
+loop  36: 15245 solutions (+10 tracked, +8 sigma), tracked 520, failed paths 22, collisions 0, quiet 0 [batch], 112s
+loop  37: 15259 solutions (+7 tracked, +7 sigma), tracked 518, failed paths 24, collisions 0, quiet 0 [batch], 117s
+loop  38: 15279 solutions (+11 tracked, +9 sigma), tracked 514, failed paths 11, collisions 0, quiet 0 [batch], 120s
+loop  39: 15283 solutions (+2 tracked, +2 sigma), tracked 520, failed paths 31, collisions 0, quiet 0 [batch], 133s
+loop  40: 15298 solutions (+8 tracked, +7 sigma), tracked 504, failed paths 18, collisions 0, quiet 0 [batch], 116s
+loop  41: 15315 solutions (+10 tracked, +7 sigma), tracked 515, failed paths 26, collisions 0, quiet 0 [batch], 129s
+loop  42: 15325 solutions (+6 tracked, +4 sigma), tracked 517, failed paths 22, collisions 0, quiet 0 [batch], 122s
+loop  43: 15337 solutions (+6 tracked, +6 sigma), tracked 510, failed paths 21, collisions 0, quiet 0 [batch], 115s
+loop  44: 15348 solutions (+6 tracked, +5 sigma), tracked 512, failed paths 20, collisions 0, quiet 0 [batch], 113s
+loop  45: 15359 solutions (+6 tracked, +5 sigma), tracked 511, failed paths 17, collisions 0, quiet 0 [batch], 113s
+loop  46: 15375 solutions (+9 tracked, +7 sigma), tracked 511, failed paths 23, collisions 0, quiet 0 [batch], 113s
+loop  47: 15394 solutions (+10 tracked, +9 sigma), tracked 516, failed paths 23, collisions 0, quiet 0 [batch], 130s
+loop  48: 15398 solutions (+2 tracked, +2 sigma), tracked 519, failed paths 34, collisions 0, quiet 0 [batch], 129s
+loop  49: 15414 solutions (+8 tracked, +8 sigma), tracked 504, failed paths 21, collisions 0, quiet 0 [batch], 103s
+loop  50: 15419 solutions (+3 tracked, +2 sigma), tracked 516, failed paths 36, collisions 0, quiet 0 [batch], 116s
+loop  51: 15425 solutions (+3 tracked, +3 sigma), tracked 505, failed paths 28, collisions 0, quiet 0 [batch], 105s
+loop  52: 15435 solutions (+5 tracked, +5 sigma), tracked 506, failed paths 31, collisions 0, quiet 0 [batch], 130s
+loop  53: 15445 solutions (+6 tracked, +4 sigma), tracked 510, failed paths 21, collisions 0, quiet 0 [batch], 115s
+loop  54: 15450 solutions (+3 tracked, +2 sigma), tracked 510, failed paths 31, collisions 0, quiet 0 [batch], 119s
+loop  55: 15459 solutions (+5 tracked, +4 sigma), tracked 505, failed paths 28, collisions 0, quiet 0 [batch], 111s
+loop  56: 15460 solutions (+1 tracked, +0 sigma), tracked 509, failed paths 28, collisions 0, quiet 0 [batch], 115s
+loop  57: 15468 solutions (+4 tracked, +4 sigma), tracked 501, failed paths 16, collisions 0, quiet 0 [batch], 102s
+loop  58: 15472 solutions (+2 tracked, +2 sigma), tracked 508, failed paths 17, collisions 0, quiet 0 [batch], 101s
+loop  59: 15474 solutions (+1 tracked, +1 sigma), tracked 504, failed paths 28, collisions 0, quiet 0 [batch], 115s
+loop  60: 15476 solutions (+1 tracked, +1 sigma), tracked 502, failed paths 26, collisions 0, quiet 0 [batch], 123s
+loop  61: 15482 solutions (+3 tracked, +3 sigma), tracked 502, failed paths 15, collisions 0, quiet 0 [batch], 119s
+loop  62: 15489 solutions (+4 tracked, +3 sigma), tracked 506, failed paths 43, collisions 0, quiet 0 [batch], 178s
+loop  63: 15491 solutions (+2 tracked, +0 sigma), tracked 507, failed paths 23, collisions 0, quiet 0 [batch], 117s
+loop  64: 15497 solutions (+4 tracked, +2 sigma), tracked 502, failed paths 25, collisions 0, quiet 0 [batch], 118s
+loop  65: 15499 solutions (+1 tracked, +1 sigma), tracked 506, failed paths 28, collisions 0, quiet 0 [batch], 156s
+loop  66: 15500 solutions (+1 tracked, +0 sigma), tracked 502, failed paths 22, collisions 0, quiet 0 [batch], 106s
+loop  67: 15503 solutions (+2 tracked, +1 sigma), tracked 501, failed paths 32, collisions 0, quiet 0 [batch], 136s
+loop  68: 15505 solutions (+1 tracked, +1 sigma), tracked 503, failed paths 36, collisions 0, quiet 0 [batch], 134s
+loop  69: 15509 solutions (+2 tracked, +2 sigma), tracked 502, failed paths 30, collisions 0, quiet 0 [batch], 136s
+loop  70: 15509 solutions (+0 tracked, +0 sigma), tracked 504, failed paths 24, collisions 0, quiet 1 [batch], 137s
+loop  71: 15509 solutions (+0 tracked, +0 sigma), tracked 500, failed paths 29, collisions 0, quiet 2 [batch], 124s
+loop  72: 15515 solutions (+3 tracked, +3 sigma), tracked 500, failed paths 21, collisions 0, quiet 0 [batch], 103s
+loop  73: 15521 solutions (+3 tracked, +3 sigma), tracked 506, failed paths 17, collisions 0, quiet 0 [batch], 110s
+loop  74: 15525 solutions (+2 tracked, +2 sigma), tracked 506, failed paths 23, collisions 0, quiet 0 [batch], 129s
+loop  75: 15526 solutions (+1 tracked, +0 sigma), tracked 504, failed paths 25, collisions 0, quiet 0 [batch], 133s
+loop  76: 15526 solutions (+0 tracked, +0 sigma), tracked 501, failed paths 17, collisions 0, quiet 1 [batch], 113s
+loop  77: 15528 solutions (+1 tracked, +1 sigma), tracked 500, failed paths 19, collisions 0, quiet 0 [batch], 116s
+loop  78: 15528 solutions (+0 tracked, +0 sigma), tracked 502, failed paths 13, collisions 0, quiet 1 [batch], 121s
+loop  79: 15530 solutions (+1 tracked, +1 sigma), tracked 500, failed paths 27, collisions 0, quiet 0 [batch], 126s
+loop  80: 15530 solutions (+0 tracked, +0 sigma), tracked 502, failed paths 39, collisions 0, quiet 1 [batch], 131s
+loop  81: 15533 solutions (+2 tracked, +1 sigma), tracked 500, failed paths 21, collisions 0, quiet 0 [batch], 126s
+loop  82: 15533 solutions (+0 tracked, +0 sigma), tracked 503, failed paths 28, collisions 0, quiet 1 [batch], 126s
+loop  83: 15533 solutions (+0 tracked, +0 sigma), tracked 500, failed paths 15, collisions 0, quiet 2 [batch], 120s
+loop  84: 15533 solutions (+0 tracked, +0 sigma), tracked 500, failed paths 20, collisions 0, quiet 3 [batch], 126s
+switching to full loops
+loop  85: 15551 solutions (+18 tracked, +0 sigma), tracked 15533, failed paths 541, collisions 0, quiet 0 [full], 2719s
+loop  86: 15552 solutions (+1 tracked, +0 sigma), tracked 15551, failed paths 646, collisions 0, quiet 0 [full], 2738s
+loop  87: 15552 solutions (+0 tracked, +0 sigma), tracked 15552, failed paths 886, collisions 3, quiet 1 [full], 3783s
+loop  88: 15552 solutions (+0 tracked, +0 sigma), tracked 15552, failed paths 738, collisions 0, quiet 2 [full], 3387s
+done

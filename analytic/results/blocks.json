@@ -1,0 +1,49 @@
+[
+ {
+  "degree": 15552,
+  "block_sizes": [
+   7776,
+   15552
+  ],
+  "primitive": false,
+  "quotient_by": 7776,
+  "within_block": [
+   {
+    "degree": 7776,
+    "block_sizes": [
+     7776
+    ],
+    "primitive": true,
+    "jordan": "symmetric group S_N",
+    "prime_cycle": 5813,
+    "parity": [
+     "odd",
+     "even",
+     "even",
+     "odd",
+     "even",
+     "even",
+     "odd",
+     "odd",
+     "even",
+     "odd",
+     "odd",
+     "even"
+    ]
+   }
+  ]
+ },
+ {
+  "degree": 2,
+  "block_sizes": [
+   2
+  ],
+  "primitive": true,
+  "jordan": "no long prime cycle found: imprimitive or small group (investigate block systems)",
+  "prime_cycle": null,
+  "parity": [
+   "odd",
+   "even"
+  ]
+ }
+]

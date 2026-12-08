@@ -1,0 +1,20 @@
+loop 1: N=15552
+  forward: {'resolved': 15549, 'collision_paths': 2}, 7013s
+  forward tight (3 paths): {'resolved': 15551, 'collision_paths': 0}, 3s
+  backward (1 targets): {'targets': 1, 'matched': 0, 'resolved': 15551}, 2s
+  -> complete=True unresolved=0 0 new orbits, 7018s
+loop 2: N=15552
+  forward: {'resolved': 15545, 'collision_paths': 4}, 7190s
+  forward tight (7 paths): {'resolved': 15550, 'collision_paths': 0}, 4s
+  backward (2 targets): {'targets': 2, 'matched': 0, 'resolved': 15550}, 3s
+  -> complete=False unresolved=2 0 new orbits, 7197s
+loop 3: N=15552
+  forward: {'resolved': 15548, 'collision_paths': 2}, 7128s
+  forward tight (4 paths): {'resolved': 15550, 'collision_paths': 0}, 3s
+  backward (2 targets): {'targets': 2, 'matched': 1, 'resolved': 15551}, 3s
+  -> complete=True unresolved=0 0 new orbits, 7134s
+loop 4: N=15552
+  forward: {'resolved': 15549, 'collision_paths': 0}, 6361s
+  forward tight (3 paths): {'resolved': 15549, 'collision_paths': 0}, 2s
+  backward (3 targets): {'targets': 3, 'matched': 0, 'resolved': 15549}, 5s
+  -> complete=False unresolved=3 0 new orbits, 6369s

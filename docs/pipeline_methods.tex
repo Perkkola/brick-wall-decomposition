@@ -1,0 +1,1467 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlist{itemsep=2pt,topsep=3pt}
+\captionsetup{font=small,labelfont=bf}
+
+\newcommand{\tr}{\operatorname{tr}}
+\renewcommand{\Re}{\operatorname{Re}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\vecop}{\operatorname{vec}}
+\newcommand{\embed}{\operatorname{embed}}
+\newcommand{\interior}{\operatorname{int}}
+\newcommand{\sci}[2]{#1\times 10^{#2}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\dg}{^{\dagger}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\ket}[1]{\lvert #1 \rangle}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{example}{Example}[section]
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}[section]
+
+\title{\textbf{Brick-wall decomposition of three-qubit gates}\\[4pt]
+\large A detailed guide to the numerical pipeline:\\ sweeps, Newton polish, gauge fixing and Krawczyk certification}
+\author{Project notes, \code{brickwall/} pipeline}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+This document explains, from first principles, every method used in the numerical
+pipeline that decomposes a three-qubit unitary $U\in U(8)$ into a product of $L$ arbitrary
+two-qubit unitaries arranged in a \emph{brick wall}, and then \emph{proves} that an exact
+decomposition exists next to the numerical one. The four stages are (1) alternating
+\emph{sweeps} that maximise the gate fidelity block by block, (2) a Gauss--Newton
+\emph{polish} that drives the residual to machine precision, (3) a \emph{gauge analysis and
+gauge fix} that identifies the redundant directions of the parametrisation and extracts a
+square system of equations, and (4) a \emph{Krawczyk} interval-arithmetic test that certifies
+the existence and uniqueness of an exact solution inside a tiny box. We explain the
+mathematics behind each stage with worked examples, describe the symmetry reduction that
+makes the certificate applicable to the well-known gates (Toffoli, CCZ, Fredkin, \dots), and
+then go through the experimental results on the gate library in detail, tying every number
+back to the mechanism that produced it.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The problem and the shape of the solution}
+%=====================================================================
+
+\subsection{Qubits, gates and the matrices behind them}
+
+A \emph{qubit} is a two-level quantum system. Its state is a unit vector in $\mathbb{C}^2$, and
+the two basis states are written $\ket{0}$ and $\ket{1}$. Three qubits together live in
+$\mathbb{C}^2\otimes\mathbb{C}^2\otimes\mathbb{C}^2=\mathbb{C}^8$, with the eight basis states
+$\ket{q_0q_1q_2}$, $q_i\in\{0,1\}$. Throughout the code the ordering is \emph{big-endian}:
+qubit~0 is the most significant bit, so $\ket{q_0q_1q_2}$ is basis vector number
+$4q_0+2q_1+q_2$. For instance $\ket{101}$ is basis vector number 5.
+
+A \emph{gate} is a unitary matrix, i.e.\ a matrix $U$ with $U\dg U=I$, where $U\dg$ is the
+conjugate transpose. Unitarity means the gate preserves lengths and can be undone by
+$U\dg$. A three-qubit gate is an $8\times8$ unitary; the set of all of them is the group $U(8)$.
+A two-qubit gate is a $4\times4$ unitary, an element of $U(4)$.
+
+Real hardware can only apply gates to one or two qubits at a time. A central question of
+circuit synthesis is therefore: \emph{given a three-qubit gate $U$, how can it be written as a
+sequence of two-qubit gates, and how short can that sequence be?}
+
+\subsection{The brick-wall ansatz}
+
+The pipeline writes the target as a product of $L$ two-qubit \emph{blocks}
+\begin{equation}
+  U \;=\; W \;:=\; G_{L-1}\,\cdots\,G_1\,G_0 ,
+  \qquad G_k\in U(4),
+  \label{eq:ansatz}
+\end{equation}
+where block $G_0$ is applied first (it stands rightmost in the matrix product) and block
+$G_k$ acts on a pair of qubits given by a \emph{layout}, a list of $L$ pairs. Each $4\times4$
+block has to be \emph{embedded} into an $8\times8$ matrix that acts as $G_k$ on its pair and as
+the identity on the remaining qubit. Figure~\ref{fig:brickwall} shows the picture that gives
+the ansatz its name.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.9,every node/.style={font=\small}]
+  % chain01 L=6
+  \begin{scope}
+    \foreach \q in {0,1,2} { \draw (0,-\q) -- (7.2,-\q); \node[left] at (0,-\q) {$q_\q$}; }
+    \foreach \k/\x/\y in {0/0.6/0, 1/1.7/1, 2/2.8/0, 3/3.9/1, 4/5.0/0, 5/6.1/1} {
+      \draw[fill=blue!15] (\x,-\y+0.3) rectangle (\x+0.8,-\y-1.3);
+      \node at (\x+0.4,-\y-0.5) {$G_\k$};
+    }
+    \node at (3.6,-3.2) {\code{chain01}, $L=6$: $(0,1),(1,2),(0,1),(1,2),(0,1),(1,2)$};
+  \end{scope}
+  % tri L=5
+  \begin{scope}[xshift=9cm]
+    \foreach \q in {0,1,2} { \draw (0,-\q) -- (6.2,-\q); \node[left] at (0,-\q) {$q_\q$}; }
+    \draw[fill=blue!15] (0.6,0.3) rectangle (1.4,-1.3); \node at (1.0,-0.5) {$G_0$};
+    \draw[fill=blue!15] (1.7,-0.7) rectangle (2.5,-2.3); \node at (2.1,-1.5) {$G_1$};
+    % (0,2) block: box spanning all three but hollow in the middle
+    \draw[fill=blue!15] (2.8,0.3) rectangle (3.6,-2.3); \draw[fill=white] (2.75,-0.8) rectangle (3.65,-1.2);
+    \draw (2.8,0.3) rectangle (3.6,-2.3);
+    \node at (3.2,-0.3) {$G_2$};
+    \draw[fill=blue!15] (3.9,0.3) rectangle (4.7,-1.3); \node at (4.3,-0.5) {$G_3$};
+    \draw[fill=blue!15] (5.0,-0.7) rectangle (5.8,-2.3); \node at (5.4,-1.5) {$G_4$};
+    \node at (3.1,-3.2) {\code{tri}, $L=5$: $(0,1),(1,2),(0,2),(0,1),(1,2)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Two of the layouts. Time runs from left to right; $G_0$ is applied first. In the
+all-to-all layout \code{tri} the block $G_2$ acts on the non-adjacent pair $(0,2)$ and leaves
+qubit~1 alone.}
+\label{fig:brickwall}
+\end{figure}
+
+The layouts used in the experiments are (\code{ansatz.py}):
+\begin{itemize}
+\item \code{chain01}: nearest-neighbour brick wall starting with $(0,1)$: $(0,1),(1,2),(0,1),\dots$
+\item \code{chain12}: the same starting with $(1,2)$: $(1,2),(0,1),(1,2),\dots$
+\item \code{tri}: all-to-all, cycling through $(0,1),(1,2),(0,2)$.
+\item \code{tri\_rev}: all-to-all, cycling through $(0,1),(0,2),(1,2)$.
+\item \code{barenco}: the fixed five-block order $(1,2),(0,1),(1,2),(0,1),(0,2)$ of Barenco et
+  al.'s classic Toffoli construction (only defined at $L=5$).
+\end{itemize}
+A layout never repeats the same pair twice in a row (two adjacent blocks on the same pair
+could be merged into one), and consecutive pairs always share exactly one qubit. This last
+fact is what makes the \emph{gauge} analysis of Section~\ref{sec:gauge} so clean.
+
+\paragraph{Embedding.}
+Let block $G$ act on the pair $(a,b)$, and let $c$ be the remaining qubit. The embedded
+$8\times8$ matrix is
+\begin{equation}
+  \embed(G)_{ij} \;=\;
+  \begin{cases}
+    G_{\,2q_a(i)+q_b(i),\;2q_a(j)+q_b(j)} & \text{if } q_c(i)=q_c(j),\\
+    0 & \text{otherwise},
+  \end{cases}
+\end{equation}
+where $q_a(i)$ denotes bit $a$ of the index $i$. In words: the matrix element between
+$\ket{i}$ and $\ket{j}$ is the corresponding element of $G$ when the spectator qubit $c$ has
+the same value in both, and zero otherwise. This is exactly $G\otimes I_2$ or $I_2\otimes G$
+up to a permutation of qubits; the code precomputes index arrays once per pair and
+reuses them (\code{ansatz.embed}). The circuit matrix is then
+\code{circuit\_unitary}: $W=\embed(G_{L-1})\cdots\embed(G_0)$.
+
+\subsection{Three ways to measure the error}
+\label{sec:errors}
+
+Throughout the pipeline three numbers describe how close the circuit $W$ is to the
+target $U$:
+\begin{itemize}
+\item the \textbf{fidelity} $F=\abs{\tr(U\dg W)}/8$ and the \textbf{infidelity} $1-F$;
+\item the \textbf{Frobenius residual} $\norm{W-U}_F=\sqrt{\sum_{ij}\abs{W_{ij}-U_{ij}}^2}$.
+\end{itemize}
+The fidelity is \emph{phase insensitive}: $W$ and $e^{i\phi}W$ are physically the same gate
+(a global phase cannot be observed), and $\abs{\tr(U\dg e^{i\phi}W)}=\abs{\tr(U\dg W)}$.
+When $W=U$ we have $\tr(U\dg W)=\tr(I)=8$ and $F=1$. The Frobenius residual
+is phase \emph{sensitive}, which is why the pipeline fixes the global phase
+(\code{sweeps.fix\_phase}) before the Newton stage: it multiplies $G_0$ by $e^{-i\phi}$ with
+$\phi=\arg\tr(U\dg W)$ so that $\tr(U\dg W)$ becomes real and positive.
+
+The two measures are tied together by a simple identity. Expanding the square and using
+$\tr(W\dg W)=\tr(U\dg U)=8$,
+\begin{equation}
+  \norm{W-U}_F^2 \;=\; \tr\big((W-U)\dg(W-U)\big)
+  \;=\; 16 - 2\Re\tr(U\dg W) \;=\; 16\,(1-F)
+  \quad\text{(after phase fixing).}
+  \label{eq:res-vs-fid}
+\end{equation}
+This explains several numbers that appear in the result tables. An infidelity of
+$1-F=\sci{7.6}{-2}$ corresponds to a residual $\sqrt{16\cdot0.076}=1.10$, exactly the
+pair \code{1-F(sweeps)=7.6e-02}, \code{res=1.1e+00} in the logs. Conversely, a residual of
+$\sci{2}{-15}$ would correspond to $1-F\approx\sci{2.5}{-31}$, far below what a double
+precision number can resolve next to $1$ (the spacing of doubles near $1$ is
+$\sci{2.2}{-16}$). That is why the ``polished infidelity'' in the raw results is
+$\pm\sci{1}{-16}$ noise while the Frobenius residual is still a meaningful
+$\sci{1}{-15}$: the residual is the right quantity for the final stages.
+
+\subsection{Counting parameters, and why the minimal depth is around five}
+\label{sec:counting}
+
+A $4\times4$ unitary has $16$ real parameters (the group $U(4)$ is 16-dimensional), so $L$
+blocks carry $16L$ real parameters. The target $U(8)$ is $64$-dimensional. But not all $16L$
+parameters change $W$: the \emph{gauge} moves of Section~\ref{sec:gauge} (a relative
+phase and a single-qubit unitary slipped between consecutive blocks) leave $W$ untouched,
+and there are $4L-4$ of them. The number of \emph{effective} parameters is therefore
+\begin{equation}
+  16L-(4L-4) \;=\; 12L+4 ,
+\end{equation}
+which is $40, 52, \mathbf{64}, 76$ for $L=3,4,5,6$. Only from $L=5$ on does the ansatz have
+enough freedom to reach a generic element of $U(8)$, and at $L=5$ the count is tight
+($64=64$). Counting parameters is necessary but not sufficient: a map between
+manifolds of equal dimension need not be onto. The experiments
+(Section~\ref{sec:results}) show that a Haar-random target is \emph{not} reached at $L=5$
+and needs $L=6$, while every gate of the library is reached at $L=5$ on an all-to-all layout.
+
+\subsection{Overview of the pipeline}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  box/.style={draw,rounded corners,fill=blue!8,align=center,minimum height=11mm,text width=33mm,font=\small},
+  arr/.style={-{Latex[length=2mm]},thick}]
+  \node[box] (sw) {\textbf{1. Sweeps}\\ alternating polar\\ updates, restarts};
+  \node[box,right=of sw] (nw) {\textbf{2. Newton polish}\\ Gauss--Newton,\\ $\norm{W-U}_F\to 10^{-15}$};
+  \node[box,right=of nw] (gf) {\textbf{3. Gauge fix}\\ rank test, freeze\\ $4L-4$ coordinates};
+  \node[box,right=of gf] (kr) {\textbf{4. Krawczyk}\\ interval proof of\\ an exact solution};
+  \draw[arr] (sw) -- node[above=6.5mm,font=\scriptsize]{$1-F\approx10^{-12}$} (nw);
+  \draw[arr] (nw) -- node[above=6.5mm,font=\scriptsize]{exact?} (gf);
+  \draw[arr] (gf) -- node[above=6.5mm,font=\scriptsize]{regular?} (kr);
+  \node[box,below=12mm of $(nw.south)!0.5!(gf.south)$,fill=orange!12,text width=70mm] (sym) {\textbf{Symmetry reduction} (when the target commutes with a Pauli $P_q$):\\ frame change $P_q\to Z_q$, block-diagonal blocks, 32 or 16 equations};
+  \draw[arr,dashed] (gf.south) -- node[right,font=\scriptsize,align=left]{singular:\\ retry inside the\\ invariant family} (gf.south |- sym.north);
+  \draw[arr,dashed] (sym.west) -| node[pos=0.25,above,font=\scriptsize]{restart the sweeps} (sw.south);
+\end{tikzpicture}
+\caption{Flow of the pipeline for one (gate, layout, depth). The driver
+\code{run\_known\_gates.py} runs it for increasing $L$, first without and then with the
+symmetry reduction.}
+\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} gives the picture. The first two stages are \emph{numerical
+optimisation}: they produce floating-point blocks whose product agrees with $U$ to about
+$10^{-15}$. Floating-point agreement, however good, is not a proof: the equations could have
+no exact solution at all and merely come very close (as they do for a random target at
+$L=5$, Section~\ref{sec:res-random}). The last two stages turn the numerical
+solution into a \emph{theorem}: an exact decomposition of the exact gate exists within
+distance $10^{-10}$ of the floating-point one, and is unique there.
+
+%=====================================================================
+\section{Background machinery}
+\label{sec:background}
+%=====================================================================
+
+This section collects the mathematical tools the four stages rely on. Readers who know
+them can skip ahead and come back when a term is unfamiliar.
+
+\subsection{Pauli matrices and the Lie algebra of $U(4)$}
+
+The Pauli matrices are
+\[
+  I=\begin{pmatrix}1&0\\0&1\end{pmatrix},\quad
+  X=\begin{pmatrix}0&1\\1&0\end{pmatrix},\quad
+  Y=\begin{pmatrix}0&-i\\ i&0\end{pmatrix},\quad
+  Z=\begin{pmatrix}1&0\\0&-1\end{pmatrix}.
+\]
+They are Hermitian ($P\dg=P$), unitary, and square to the identity. The sixteen tensor
+products $P_a\otimes P_b$ with $a,b\in\{I,X,Y,Z\}$ form a basis of all $4\times4$ Hermitian
+matrices, and the code uses the normalised version
+\begin{equation}
+  B_j \;=\; \tfrac12\,P_a\otimes P_b,\qquad j=4a+b,\qquad a,b\in\{0,1,2,3\}\leftrightarrow\{I,X,Y,Z\}.
+  \label{eq:basis}
+\end{equation}
+The names are strings like \code{II}, \code{IX}, \dots, \code{ZZ}. The factor $\frac12$ makes
+them orthonormal in the trace inner product, $\tr(B_jB_k)=\delta_{jk}$, so the coordinates of a
+Hermitian $H$ are simply $h_j=\tr(B_jH)$.
+
+The connection between Hermitian and unitary matrices is the matrix exponential:
+\begin{equation}
+  H=H\dg \quad\Longrightarrow\quad e^{iH}=\sum_{m\ge0}\frac{(iH)^m}{m!}\ \text{ is unitary},
+\end{equation}
+because $(e^{iH})\dg=e^{-iH}=(e^{iH})^{-1}$. Every unitary near the identity is of this form,
+and $H$ is called the \emph{generator}. This gives the parametrisation used by all the later
+stages:
+\begin{equation}
+  G_k(h) \;=\; G_k^{0}\,\exp\!\Big(i\sum_{j=0}^{15} h_{16k+j}\,B_j\Big),
+  \label{eq:param}
+\end{equation}
+i.e.\ block $k$ is the current block $G_k^0$ multiplied on the right by a small unitary with
+generator coordinates $h_{16k},\dots,h_{16k+15}$. The global parameter index is
+$p=16k+4a+b$, with $P_a$ acting on the first qubit of the pair and $P_b$ on the second.
+At $h=0$ nothing changes, $G_k(0)=G_k^0$, and the derivative in direction $j$ is
+\begin{equation}
+  \frac{\partial G_k}{\partial h_{16k+j}}\Big|_{h=0} \;=\; G_k^0\,(iB_j).
+  \label{eq:deriv}
+\end{equation}
+
+\begin{example}
+Take the single-qubit case for intuition: $e^{i\theta Z/2}=\diag(e^{i\theta/2},e^{-i\theta/2})$ is a
+rotation about the $z$ axis by angle $\theta$. The coordinate $h$ for the basis element $Z/2$ is
+exactly the rotation angle.
+\end{example}
+
+\subsection{Singular value decomposition and the polar factor}
+\label{sec:svd}
+
+Every complex matrix $A$ can be written as $A=V\Sigma W\dg$ with $V,W$ unitary and
+$\Sigma=\diag(\sigma_1\ge\sigma_2\ge\dots\ge0)$; this is the \emph{singular value decomposition}
+(SVD). The $\sigma_i$ are the singular values. The \emph{polar factor} of $A$ is the unitary
+\begin{equation}
+  \polar(A)\;=\;VW\dg ,
+\end{equation}
+and it is the unitary matrix closest to $A$ in the Frobenius norm. If $A$ is already unitary
+then $\Sigma=I$ and $\polar(A)=A$. An equivalent formula is
+$\polar(A)=A\,(A\dg A)^{-1/2}$, which the Krawczyk stage uses to get a rigorous enclosure
+(Section~\ref{sec:polar-enc}). The polar factor appears twice in the pipeline: as the
+\emph{optimal block} of a sweep, and as the \emph{exactly unitary} version of a floating-point
+block in the certificate.
+
+\subsection{The environment of a block: partial traces}
+\label{sec:env}
+
+Fix all blocks except $G_k$. Writing $P_k=G_{k-1}\cdots G_0$ for the product of the blocks
+before $k$ (the \emph{prefix}) and $S_k=G_{L-1}\cdots G_{k+1}$ for the blocks after (the
+\emph{suffix}), all embedded into $8\times8$, we have $W=S_k\,\embed(G_k)\,P_k$ and, by the
+cyclic property of the trace,
+\begin{equation}
+  \tr(U\dg W)\;=\;\tr\big(P_k\,U\dg S_k\;\embed(G_k)\big)\;=\;\tr\big(X_k\,\embed(G_k)\big),
+  \qquad X_k:=P_kU\dg S_k .
+\end{equation}
+The $8\times8$ matrix $X_k$ is paired with a matrix that is non-trivial only on two qubits, so
+one can \emph{trace out} the spectator qubit $c$ and obtain a $4\times4$ matrix $E_k$ (the
+\emph{environment}) with
+\begin{equation}
+  \tr\big(X_k\,\embed(G)\big)\;=\;\tr(E_k\,G)\quad\text{for every }4\times4\ G .
+  \label{eq:env}
+\end{equation}
+Concretely, $E_k$ is the \emph{partial trace} of $X_k$ over qubit $c$: reshape $X_k$ into a
+tensor with six binary indices $(i_0i_1i_2;\,j_0j_1j_2)$, sum over $i_c=j_c$, and reorder the
+surviving indices to $(i_ai_b;\,j_aj_b)$ (\code{ansatz.partial\_trace\_to\_pair}). The function
+\code{prefix\_suffix} returns all $P_k$ and $S_k$ at once.
+
+\subsection{Jacobians, rank, null spaces and least squares}
+\label{sec:linalg}
+
+For a smooth map $F:\mathbb{R}^n\to\mathbb{R}^m$ the \emph{Jacobian} $J=F'(x)$ is the $m\times n$
+matrix of partial derivatives $\partial F_i/\partial x_j$. It is the linear map that best
+approximates $F$ near $x$: $F(x+d)\approx F(x)+Jd$.
+\begin{itemize}
+\item The \textbf{rank} of $J$ is the number of linearly independent columns (equivalently
+  rows), i.e.\ the number of non-zero singular values. Numerically, singular values are
+  counted as non-zero when they exceed a tolerance (here $10^{-8}$ relative to the largest).
+\item The \textbf{null space} of $J$ is the set of directions $d$ with $Jd=0$: moving along
+  such a $d$ does not change $F$ to first order. Its dimension is $n-\rank J$.
+\item $x$ is a \textbf{regular point} of $F$ if $\rank J=m$ (the Jacobian is onto). By the
+  implicit function theorem the solution set $\{F=F(x)\}$ is then, near $x$, a smooth manifold of
+  dimension $n-m$, and $F$ maps a neighbourhood of $x$ \emph{onto} a neighbourhood of
+  $F(x)$. If $\rank J<m$, $x$ is a \emph{critical point} and $F(x)$ a \emph{critical
+  value}; the solution set may be bigger than expected and the map may fail to be onto
+  nearby.
+\item The \textbf{least-squares solution} of an overdetermined or rank-deficient system
+  $Jd=-r$ is the $d$ that minimises $\norm{Jd+r}$; when it is not unique, the
+  \textbf{minimum-norm} solution is the shortest such $d$. It is computed from the SVD by
+  inverting only the singular values above a cut-off (\code{numpy.linalg.lstsq} with
+  \code{rcond}), and it automatically has no component in the null space of $J$.
+\item The \textbf{condition number} $\kappa=\sigma_{\max}/\sigma_{\min}$ of a square matrix
+  measures how much errors are amplified by solving with it.
+\end{itemize}
+
+\subsection{Interval arithmetic in one page}
+\label{sec:ia}
+
+A floating-point computation produces a number that is \emph{close} to the true result;
+interval arithmetic produces an interval that \emph{provably contains} it. An interval
+$[a,b]$ stands for every real number between $a$ and $b$. Arithmetic is defined so that the
+result encloses every possible outcome:
+\[
+  [a,b]+[c,d]=[a+c,\,b+d],\qquad
+  [a,b]\cdot[c,d]=\big[\min(ac,ad,bc,bd),\,\max(ac,ad,bc,bd)\big].
+\]
+\begin{example}
+$[1,2]\cdot[-1,1]=[-2,2]$ and $[1,2]-[1,2]=[-1,1]$. The last one shows the \emph{dependency
+problem}: interval arithmetic does not know that both operands are the same number, so
+$x-x$ is not $0$ but $[-1,1]$. Enclosures are rigorous but can be pessimistic; careful
+formulas keep them tight.
+\end{example}
+Rounding is handled by \emph{outward rounding}: after each floating-point operation the
+lower bound is moved one unit in the last place (ulp) down and the upper bound one ulp up with
+\code{numpy.nextafter}. Since IEEE arithmetic returns the correctly rounded result, the
+true value lies between those neighbours. The module \code{interval.py} implements real
+intervals \code{IR} (arrays of lower and upper bounds), complex intervals \code{IC} as
+rectangles (independent real and imaginary intervals), and matrix products that
+accumulate the sum one term at a time so that every addition is rounded outward. The
+function \code{inf\_norm\_bound} returns a rigorous upper bound on the maximum row sum
+$\norm{A}_\infty=\max_i\sum_j\abs{A_{ij}}$ over every matrix in an interval matrix; this norm
+is sub-multiplicative and bounds every entry, which is what the series remainders in
+Section~\ref{sec:krawczyk} need.
+
+%=====================================================================
+\section{Stage 1: Sweeps (alternating optimisation)}
+\label{sec:sweeps}
+%=====================================================================
+
+\subsection{The objective}
+
+The sweeps maximise the fidelity, i.e.\ they solve
+\begin{equation}
+  \max_{G_0,\dots,G_{L-1}\in U(4)}\ \abs{\tr(U\dg W)},\qquad W=G_{L-1}\cdots G_0 .
+\end{equation}
+This is a hard non-convex problem in all blocks simultaneously, but it becomes trivial
+when all blocks except one are held fixed. ``Alternating optimisation'' (also called
+alternating least squares, or ``sweeping'' in tensor-network language) exploits this: cycle
+through the blocks, replacing each one by its optimum given the others.
+
+\subsection{The closed-form optimum of one block}
+\label{sec:polar-opt}
+
+By Section~\ref{sec:env}, with the other blocks fixed, $\tr(U\dg W)=\tr(E_kG_k)$ for the
+$4\times4$ environment $E_k$. We want the unitary $G$ maximising $\Re\tr(E G)$ (maximising
+the real part is enough: the global phase is free and is fixed afterwards). Insert the SVD
+$E=V\Sigma W\dg$:
+\begin{equation}
+  \Re\tr(EG)=\Re\tr(V\Sigma W\dg G)=\Re\tr\big(\Sigma\,(W\dg G V)\big)=\sum_i\sigma_i\,\Re\,(W\dg GV)_{ii}.
+\end{equation}
+The matrix $Q=W\dg GV$ is unitary, so each of its diagonal entries has modulus at most $1$,
+and the sum is at most $\sum_i\sigma_i$. Equality holds exactly when $Q=I$, i.e.
+\begin{equation}
+  G^\star \;=\; W\,V\dg \;=\; \polar(E\dg)\;=\;\polar(E)\dg .
+  \label{eq:optblock}
+\end{equation}
+This is the von Neumann trace inequality in action, and it is a complete, non-iterative
+answer: one SVD of a $4\times4$ matrix gives the best possible block
+(\code{sweeps.optimal\_block}). The value reached is $\sum_i\sigma_i(E_k)$, so the singular
+values of the environment tell how good the best fidelity can be with this block alone.
+
+\begin{example}[one-dimensional version]
+If everything were $1\times1$, $E=re^{i\varphi}$ with $r\ge0$ and $G=e^{i\alpha}$; then
+$\Re(EG)=r\cos(\varphi+\alpha)$ is maximised by $\alpha=-\varphi$, giving $G=e^{-i\varphi}$, which is
+indeed the ``polar factor'' of $E\dg=re^{-i\varphi}$.
+\end{example}
+
+\subsection{The sweep}
+
+Algorithm (\code{sweeps.sweep}):
+\begin{enumerate}
+\item Start from blocks $G_0,\dots,G_{L-1}$ (random Haar unitaries in the default driver,
+  obtained by a QR decomposition of a complex Gaussian matrix, \code{random\_unitary}).
+\item For sweep number $s=0,1,2,\dots$: visit the blocks in increasing order if $s$ is even,
+  decreasing order if $s$ is odd (a \emph{forward--backward} sweep, which reuses the freshly
+  updated neighbours), and for each block $k$ compute $E_k$ and set
+  $G_k\leftarrow\polar(E_k\dg)$.
+\item After each sweep compute $F$. Stop if the gain $F_{\text{new}}-F_{\text{old}}<10^{-13}$,
+  or after 500 sweeps.
+\end{enumerate}
+Each update is the exact maximiser of the objective in one block, so the fidelity never
+decreases and the sequence converges. Because the maximiser is global for that block, the
+method cannot get stuck ``inside'' a block; it can only get stuck in a joint local maximum
+of the product, which is why the driver uses random \emph{restarts}
+(\code{sweep\_optimize}: 15 restarts, stop early once $1-F<10^{-10}$). The best restart is
+kept and its global phase fixed.
+
+\begin{example}[a real run]
+Toffoli on \code{tri} at $L=5$, one random start (seed 3, no symmetry). The
+infidelity after sweeps $0,1,2,3,5,10,20,50,100,200,300$ was
+\begin{center}\small
+\begin{tabular}{r|cccccc}
+sweep & 0 & 1 & 2 & 3 & 5 & 10\\\midrule
+$1-F$ & $0.89$ & $0.22$ & $0.11$ & $0.067$ & $0.020$ & $\sci{2.0}{-3}$\\[4pt]
+sweep & 20 & 50 & 100 & 200 & 300 & \\\midrule
+$1-F$ & $\sci{5.7}{-4}$ & $\sci{5.0}{-5}$ & $\sci{1.2}{-6}$ & $\sci{7.5}{-10}$ & $\sci{4.6}{-13}$ &
+\end{tabular}
+\end{center}
+The first few sweeps do most of the work, after which the decrease is \emph{linear} in the
+logarithmic sense (roughly a constant factor per sweep, here about $\times0.93$ per sweep
+between 100 and 300). This is typical of alternating optimisation: fast initially, slow
+near the optimum. The default run (\code{sweep\_optimize}) stopped this restart after 134
+sweeps at $1-F=\sci{4.5}{-13}$ because the gain per sweep dropped below $10^{-13}$, which is
+the hand-over point to Newton.
+\end{example}
+
+\subsection{Plateaus and what they mean}
+\label{sec:plateaus}
+
+When the depth $L$ is too small to represent the target, the sweeps converge to a
+non-zero infidelity. These plateau values are remarkably reproducible across restarts and
+layouts because they are \emph{the distance from the target to the set of depth-$L$
+circuits}, a property of the gate and the layout rather than of the optimiser:
+\begin{center}\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+gate & $L=3$ chain & $L=3$ \code{tri} & $L=4,5$ & residual $\norm{W-U}_F$ \\\midrule
+Toffoli, CCZ, CCH, Peres, Fredkin & $0.15$ & $0.076$ & $0.076$ & $1.1$ \\
+CCS & $0.038$ & $0.019$ & $0.019$ & $0.55$\\
+CCRx$(\pi/3)$, Deutsch$(\pi/3)$ & $0.017$ & $\sci{8.6}{-3}$ & $\sci{8.6}{-3}$ & $0.37$\\
+Fredkin on \code{tri}/\code{tri\_rev} & -- & $0.21$ & $0.21$ ($L=4$) & $1.8$\\
+Margolus, RCCX on \code{chain12} & $-\sci{4}{-16}$ (exact) & $0.076$ & -- & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+The pattern is instructive. Toffoli, CCZ and CCH share the plateau $0.076$ because they are
+all ``$CC$-$V$'' gates whose $V$ has the same spectrum up to a phase (CCZ is Toffoli
+conjugated by a Hadamard on qubit~2, which a block can absorb; CCH is a $CC$-$V$ with the same
+eigenvalues $\pm1$). CCS, whose controlled $S=\diag(1,i)$ is ``closer to the identity'', is
+easier to approximate (0.019), and the $\pi/3$ rotations are easier still ($\sci{8.6}{-3}$).
+A plateau tells the driver to increase $L$.
+
+\subsection{Sweeps inside a symmetry family}
+\label{sec:sweeps-sym}
+
+When the symmetry reduction of Section~\ref{sec:symmetry} is active, every block that
+touches a symmetric qubit must stay \emph{block diagonal} in that qubit's basis (it is a
+controlled operation). The per-block optimum keeps this structure for free: if $G$ is
+constrained to $\diag(A_0,A_1)$ on index sets $S_0,S_1$ then
+$\tr(EG)=\tr(E_{S_0S_0}A_0)+\tr(E_{S_1S_1}A_1)$ splits, and each sub-block is optimised
+separately by the polar factor of the corresponding diagonal sub-block of $E$
+(\code{optimal\_block\_constrained}). Random restarts use block-diagonal random unitaries
+(\code{random\_block}). Note in the result tables that the symmetric sweeps typically reach
+$1-F\approx10^{-13}$ to $10^{-14}$, an order of magnitude better than the plain ones
+($10^{-12}$): fewer parameters make the landscape easier.
+
+\subsection{A note on the Trotter initial guess}
+
+The code also contains \code{trotter\_guess}, an initialisation from the design
+discussion: write the Hermitian generator $H=-i\log U$ in the 64 Pauli strings, keep the
+strings supported on a single pair of the layout, split them equally among the blocks on
+that pair and exponentiate. Strings with support on all three qubits cannot be represented
+and are dropped. For Toffoli $1.57$ (in Frobenius norm) of the Pauli weight has three-qubit
+support, so the guess starts at $1-F\approx0.15$, no better than random; it only helps for
+targets close to $\exp(i(I\otimes K+L\otimes I))$. The driver therefore uses random restarts.
+
+%=====================================================================
+\section{Stage 2: Newton polish (Gauss--Newton)}
+\label{sec:newton}
+%=====================================================================
+
+\subsection{Why a second optimiser}
+
+Sweeps are robust but slow near the solution (linear convergence) and stall around
+$1-F\approx10^{-12}$ to $10^{-13}$, i.e.\ $\norm{W-U}_F\approx10^{-6}$. Newton's method,
+started close enough to a solution, converges \emph{quadratically}: the number of correct
+digits roughly doubles each step. Three or four steps take the residual from $10^{-6}$ to
+the rounding floor of about $10^{-15}$. The sweeps provide the ``close enough''.
+
+\subsection{Linearising the circuit}
+
+We want to solve the \emph{equations} $W(h)-U=0$ for the generator coordinates $h$ of
+Eq.~\eqref{eq:param}. The real residual vector is
+\begin{equation}
+  r(h)=\vecop\big(W(h)-U\big)\in\mathbb{R}^{128}
+\end{equation}
+(real and imaginary parts of all 64 entries stacked, \code{newton\_polish.residual}).
+Differentiating the product $W=S_k\,\embed(G_k)\,P_k$ with Eq.~\eqref{eq:deriv} gives the
+column of the Jacobian for parameter $(k,j)$ at $h=0$:
+\begin{equation}
+  J_{:,(k,j)} \;=\; \vecop\big(S_k\;\embed(G_k\,iB_j)\;P_k\big),
+  \qquad J\in\mathbb{R}^{128\times16L}.
+  \label{eq:jac}
+\end{equation}
+Each column costs two $8\times8$ products, and there are $16L$ of them
+(\code{newton\_polish.jacobian}).
+
+\subsection{The Gauss--Newton step and the role of minimum norm}
+
+Newton's method would solve $Jd=-r$ for the step $d$. Here the system is not square:
+$128$ equations in $16L$ unknowns ($80$ or $96$ for $L=5,6$), and it is rank-deficient
+twice over. First, $64$ of the $128$ equations are redundant because $W$ is unitary (only
+$64$ real degrees of freedom in $U(8)$). Second, the gauge directions of
+Section~\ref{sec:gauge} are in the null space of $J$ by construction: moving along them
+does not change $W$. So the pipeline takes the \emph{minimum-norm least-squares} step
+\begin{equation}
+  d \;=\; \arg\min\norm{Jd+r}_2\ \text{ with smallest }\norm{d}_2,
+\end{equation}
+computed by \code{numpy.linalg.lstsq} with \code{rcond=1e-10} (singular values below
+$10^{-10}\sigma_{\max}$ are treated as zero). The minimum-norm choice has no component in the
+null space, so the gauge freedom is handled automatically: Newton never wanders along the
+gauge orbit. The step is applied with the retraction
+$G_k\leftarrow G_k\exp(i\sum_jd_{16k+j}B_j)$ (\code{apply\_step}), which keeps every block
+exactly unitary (up to rounding in \code{expm}).
+
+A \emph{backtracking line search} guards against overshooting: the full step is tried first,
+and if the residual does not decrease the step is halved, up to twelve times. If no
+decrease is found at all the iteration stops; this is the normal termination at the
+rounding floor, where the residual cannot be decreased further. The loop also stops if the
+residual falls below \code{tol=1e-15} or after 60 iterations. The output records the
+residual history, and the driver calls a solution \textbf{exact} when the final residual is
+below $10^{-12}$ (\code{EXACT\_TOL}).
+
+\begin{example}[quadratic convergence]
+Toffoli, \code{tri}, $L=5$, from a sweep point with $1-F\approx\sci{4}{-13}$. Residual
+$\norm{W-U}_F$ per iteration:
+\[
+  \sci{2.68}{-6}\ \to\ \sci{9.49}{-12}\ \to\ \sci{1.79}{-15}\ \to\ \sci{1.77}{-15}\ \to\ \sci{1.76}{-15}.
+\]
+From $10^{-6}$ to $10^{-11}$ to $10^{-15}$: the exponent roughly doubles, the hallmark of
+quadratic convergence. The last two steps are the rounding floor; the line search still
+found a microscopic decrease and accepted it, then found none and stopped. A random
+target on \code{chain01} at $L=6$ starts further away because the sweeps had plateaued at
+$1-F\approx\sci{3}{-6}$ (Section~\ref{sec:res-random}):
+\[
+  \sci{7.1}{-3}\to\sci{4.9}{-3}\to\sci{4.7}{-4}\to\sci{2.5}{-6}\to\sci{6.6}{-11}\to\sci{3.4}{-15}.
+\]
+Here the first steps are damped (the line search shortened them), then the quadratic
+regime kicks in.
+\end{example}
+
+\begin{example}[no solution]
+A random target on \code{chain01} at $L=5$: the sweeps plateau at $1-F=\sci{9.8}{-3}$ and
+Newton stays at residual $0.396$ for every iteration, i.e.\ the least-squares step is zero.
+The point is a local minimum of $\norm{W-U}$, not a solution, and Newton correctly reports
+``not exact''. Newton polishes solutions; it does not create them.
+\end{example}
+
+\subsection{Singular solutions}
+
+At a \emph{regular} solution (the reduced Jacobian of Section~\ref{sec:reduced} has full
+rank) Gauss--Newton is equivalent to Newton's method on a square system and converges
+quadratically. At a \emph{singular} solution the convergence is in general only linear in
+the directions where the Jacobian loses rank. In practice this hardly matters for the
+pipeline, because the sweeps already land within $10^{-6}$ and a few iterations still reach
+$10^{-15}$ (in the tables all known gates, which are singular, show 3 to 14 Newton
+iterations). The singularity matters a lot for the \emph{certificate}, as we will see.
+
+\subsection{Preserving a symmetry exactly}
+
+With the symmetry reduction active, \code{newton\_polish} uses only the generator
+coordinates that commute with $Z$ on the symmetric qubit(s) (\code{param\_mask}), and after
+every step it zeroes the forbidden entries of each block exactly (\code{project\_block}).
+Hence the polished circuit is block diagonal to the last bit, which the Krawczyk stage
+relies on.
+
+\subsection{The logarithmic form}
+
+A second implementation, \code{newton\_polish\_log}, is the form written in the design
+discussion: to first order, $G_k\to G_k e^{i\delta_k}$ gives
+$\sum_kP_k\dg\,\embed(\delta_k)\,P_k=-i\log(W\dg U)$, a Hermitian $8\times8$ equation, i.e.\ $64$
+real equations in the Pauli-string basis in $16L$ unknowns. It is square at $L=4$ and
+underdetermined beyond, again solved by minimum norm. Near a regular solution it gives the
+same iterates as the $128$-equation form up to rounding; the driver uses the latter.
+
+%=====================================================================
+\section{Stage 3: Gauge analysis and gauge fixing}
+\label{sec:gauge}
+%=====================================================================
+
+\subsection{What a gauge freedom is}
+
+Different parameter values can give the same circuit. Two kinds of such redundancy are
+built into the brick wall:
+\begin{enumerate}
+\item \textbf{Relative phases.} Replacing $G_k\to e^{i\varepsilon}G_k$ and
+  $G_{k-1}\to e^{-i\varepsilon}G_{k-1}$ leaves the product unchanged. There are $L-1$ such
+  moves (one per interface between consecutive blocks); the global phase of $W$ is \emph{not}
+  a gauge move because it changes $W$.
+\item \textbf{Single-qubit unitaries on the shared qubit.} Consecutive blocks $G_{k-1}$,
+  $G_k$ share exactly one qubit $s$. A unitary $V\in SU(2)$ on qubit $s$ can be slipped
+  between them: $G_k\to G_k(V\text{ on }s)$, $G_{k-1}\to(V\dg\text{ on }s)\,G_{k-1}$, and
+  because $V\dg V=I$ nothing changes. $SU(2)$ is three-dimensional (generated by $X,Y,Z$ on
+  qubit $s$), so this gives $3$ moves per interface.
+\end{enumerate}
+In total $4(L-1)=4L-4$ gauge directions. The code builds the corresponding tangent vectors
+in the $16L$ parameter space (\code{gauge\_tangent\_vectors}): for the phase move, the
+\code{II} coordinate of block $k$ gets $+1$ and that of block $k-1$ gets $-1$; for the $SU(2)$
+move with Pauli $\sigma$, block $k$ gets the coordinates of $\sigma$ on the shared qubit and block
+$k-1$ gets the coordinates of $-G_{k-1}\dg\,\sigma\,G_{k-1}$ (because the parametrisation
+multiplies on the \emph{right}, a left multiplication has to be conjugated through the
+block). These vectors are then checked against the Jacobian:
+\[
+  \frac{\norm{J\,\Gamma}}{\norm{\Gamma}}\approx\sci{3}{-16}
+  \quad(\text{reported as \code{gauge\_residual}}),
+\]
+confirming that they really lie in the null space. For $L=5$ the count is $16$, for $L=6$ it
+is $20$, for $L=3$ it is $8$, matching the ``gauge'' column of the result tables.
+
+\begin{remark}[gauge count inside a symmetry family]
+With a symmetry $Z_q$ active, only gauge moves that keep the blocks block diagonal are
+counted (\code{fix\_gauge} drops the others). An $SU(2)$ on the shared qubit survives in
+full when that qubit is not symmetric, but only its $Z$ generator survives when it is. For
+Toffoli on \code{tri} with $Z_0$ the shared qubits of the four interfaces are $1,2,0,1$,
+giving $3+3+1+3=10$ plus $4$ phases: $14$, as in the table.
+\end{remark}
+
+\subsection{The reduced equations}
+\label{sec:reduced}
+
+The $128$ real equations $W-U=0$ are redundant; the certificate needs a system with exactly
+as many independent equations as unknowns. Since $W$ and $U$ are unitary, so is
+$M:=WU\dg$, and $W=U$ is the same as $M=I$. The pipeline uses the $64$ \emph{reduced
+equations}
+\begin{equation}
+  \Re M_{ij}=0,\ \ \Im M_{ij}=0\ \ (i>j;\ 2\times28=56\text{ equations}),\qquad
+  \Im M_{ii}=0\ \ (8\text{ equations}).
+  \label{eq:reduced}
+\end{equation}
+
+\begin{proposition}
+If $M$ is unitary and satisfies Eq.~\eqref{eq:reduced}, then $M=\diag(\pm1)$. If moreover
+$\Re M_{ii}>0$ for all $i$, then $M=I$.
+\end{proposition}
+\begin{proof}
+The first $56$ equations say that $M$ is upper triangular. The columns of a unitary
+matrix are orthonormal. The first column is $(M_{11},0,\dots,0)^T$ with
+$\abs{M_{11}}=1$; the second column must be orthogonal to it, forcing $M_{12}=0$, and have
+unit length, so $\abs{M_{22}}=1$; continuing inductively, $M$ is diagonal with unimodular
+entries. The last $8$ equations make these entries real, hence $\pm1$, and the sign
+condition selects $+1$.
+\end{proof}
+
+\begin{example}[the $2\times2$ case]
+A unitary $2\times2$ matrix $M=\begin{pmatrix}a&b\\c&d\end{pmatrix}$ with $c=0$ (one complex
+equation) has $\abs{a}=1$ from the first column, then $\bar a b=0$ from orthogonality of the
+columns so $b=0$, then $\abs{d}=1$. Adding $\Im a=\Im d=0$ gives $a,d=\pm1$. Three real
+equations and one sign condition pin down a point of the four-dimensional group $U(2)$,
+which has exactly $4=2^2$ real dimensions: $3$ equations $+$ the sign $=$ full
+determination. For $U(8)$ the same count is $56+8=64=8^2$.
+\end{example}
+
+These $64$ functions are \emph{local coordinates} of $U(8)$ around the identity, so a
+solution is \textbf{regular} exactly when the $64\times16L$ reduced Jacobian
+$J_{\text{red}}=\partial(\text{reduced equations of }M(h))/\partial h$ has rank $64$
+(\code{reduced\_jacobian}). With a symmetry, $M$ commutes with $Z_q$ and is block diagonal,
+so the entries below the diagonal that lie outside the diagonal blocks vanish identically and
+are dropped (\code{equation\_indices}): $32$ equations remain for one symmetric qubit
+($2\times(6+6)+8$) and $16$ for two ($2\times4+8$).
+
+\subsection{The rank test: regular versus singular}
+\label{sec:rank-test}
+
+\code{fix\_gauge} computes the singular values of $J_{\text{red}}$ restricted to the allowed
+coordinates and counts those above $10^{-8}\sigma_{\max}$. It reports
+\begin{itemize}
+\item \code{rank\_full}: the rank; \code{regular} is true iff it equals the number of equations;
+\item \code{fiber\_dim} $=$ (number of parameters) $-$ rank: the dimension of the solution set
+  through the point (its \emph{fibre});
+\item \code{gauge\_rank}: the rank of the gauge tangent vectors (always $4L-4$ or the
+  symmetric count);
+\item \code{extra\_dim} $=$ \code{fiber\_dim} $-$ \code{gauge\_rank}: continuous families of
+  \emph{genuinely different} circuits through the point.
+\end{itemize}
+
+\begin{example}[the singular-value gap]
+Toffoli, \code{tri}, $L=5$, plain. The $64$ singular values of the $64\times80$ reduced
+Jacobian at the polished solution are
+\[
+  3.2,\ 2.4,\ 2.2,\ \dots,\ 0.34,\ 0.32,\ \underbrace{\sci{7.0}{-16},\ \sci{6.5}{-16},\ \dots,\ \sci{1.4}{-16}}_{14\text{ values}} .
+\]
+Fifty values of order one, then a clean drop of fifteen orders of magnitude. The rank is
+$50$, the fibre has dimension $80-50=30$, of which $16$ are gauge and $14$ are ``extra''.
+The solution is singular: the brick-wall map is not onto near this point, and Toffoli is a
+critical value. A random target at $L=6$, by contrast, has all $64$ singular values between
+$3.5$ and $0.017$: regular.
+\end{example}
+
+The ``extra'' directions are real: Section~\ref{sec:res-patterns} shows that, for instance,
+the five-block Toffoli circuits form a family with continuously variable controlled angles.
+A map whose fibres are bigger than the dimension count predicts cannot be a submersion
+there, and indeed every known gate of the library turned out singular at every depth in the
+plain pass (Section~\ref{sec:res-singular}).
+
+\begin{remark}[a caveat on \code{extra\_dim}]
+The gauge count only includes the two structural moves. If a block happens to commute with
+some local unitary (a CNOT commutes with $Z$ on its control), that local can also be passed
+through the block, which shows up as ``extra'' although it does not change the local
+equivalence class of any block. So \code{extra\_dim} is an upper bound on the dimension of
+the family of inequivalent circuits.
+\end{remark}
+
+\subsection{Structural gauge fixing and the square system}
+\label{sec:gauge-fix}
+
+To isolate a root we must remove the gauge directions, i.e.\ \emph{freeze} $4L-4$
+coordinates so that the remaining ones are transversal to the gauge orbit. The structural
+choice, implemented in \code{structural\_gauge\_coords}, freezes for every block $k\ge1$
+\begin{itemize}
+\item the \code{II} coordinate (kills the relative-phase move with block $k-1$), and
+\item the three coordinates \code{XI}, \code{YI}, \code{ZI} or \code{IX}, \code{IY}, \code{IZ}
+  for the Pauli acting on the qubit shared with block $k-1$ (kills the $SU(2)$ move).
+\end{itemize}
+These are precisely the coordinates the gauge moves push on in block $k$, so freezing them
+is transversal generically. The code checks this by comparing ranks: if the Jacobian on the
+free coordinates lost rank compared to the full one, the structural freeze was not
+transversal and it falls back to choosing columns by \emph{rank-revealing (pivoted) QR}
+(\code{method = "qr\_pivot"}). After the structural freeze the number of free coordinates is
+$16L-(4L-4)=12L+4$, which equals the $64$ equations only at $L=5$ without symmetry. Whenever
+there are more free coordinates than equations ($L\ge6$, or inside a symmetry family, or
+when extra families exist) a pivoted QR of the Jacobian on the free columns selects the
+$n_{\text{eq}}$ best-conditioned ones and freezes the rest (\code{method =
+"structural+qr"}). The result is a \emph{square} $n_{\text{eq}}\times n_{\text{eq}}$ Jacobian
+$J_{\square}$, and \code{fix\_gauge} reports its smallest singular value and condition number.
+
+\begin{example}
+Toffoli, \code{tri}, $L=5$, symmetry $Z_0$: $56$ allowed parameters, $32$ equations. The
+free coordinates chosen were
+\begin{multline*}
+  \{0,1,2,3,12,13,14,15,\;\;17,18,19,21,22,23,25,26,27,29,30,31,\\
+  45,47,\;\;61,62,63,\;\;69,70,71,\;\;75,77,78,79\},
+\end{multline*}
+i.e.\ for block~0 (parameters $0$--$15$) the \code{I?} and \code{Z?} coordinates allowed by
+the $Z_0$ symmetry; for block~1 (parameters $16$--$31$, pair $(1,2)$, no symmetry) everything
+except $16$ (\code{II}), $20,24,28$ (\code{XI},\code{YI},\code{ZI}: qubit~1 is shared with
+block~0); and so on. The square Jacobian had $\sigma_{\min}=0.24$ and condition number $7.6$:
+a comfortably well-posed system to certify.
+\end{example}
+
+Everything in this section is still floating point. Its output is a \emph{choice} of $n_{\text{eq}}$
+free coordinates and a diagnosis (regular or not). The proof comes next.
+
+%=====================================================================
+\section{Symmetry reduction}
+\label{sec:symmetry}
+%=====================================================================
+
+The Krawczyk test needs an invertible square Jacobian, so it can only certify
+\emph{regular} solutions. Since every known gate is a critical value of the plain
+brick-wall map, something else is needed. The pipeline's answer is to exploit a symmetry of
+the target.
+
+\subsection{Pauli symmetries of a gate}
+
+The driver looks for single-qubit Paulis $P_q\in\{X_q,Y_q,Z_q\}$ that commute with the target,
+$[U,P_q]=0$ to $10^{-12}$ (\code{pauli\_symmetries}), and also pairs of them on distinct
+qubits. The results for the library are:
+\begin{center}\small
+\begin{tabular}{ll}
+\toprule
+gate & commuting single-qubit Paulis\\\midrule
+Toffoli, CCRx$(\pi/3)$, Deutsch$(\pi/3)$ & $Z_0,\ Z_1,\ X_2$\\
+CCZ, CCS & $Z_0,\ Z_1,\ Z_2$\\
+CCH, Margolus, RCCX & $Z_0,\ Z_1$\\
+Fredkin & $Z_0$\\
+Peres & $Z_0,\ X_2$\\
+random & none\\
+\bottomrule
+\end{tabular}
+\end{center}
+A doubly-controlled gate commutes with $Z$ on each control (the gate is diagonal in the
+control's basis), and with the target-qubit Pauli that commutes with the controlled
+operation ($X$ commutes with $X$ and $R_x$; $Z$ with $Z$ and $S$; nothing for $H$).
+
+\subsection{Changing frame so that the symmetry is $Z$}
+
+If $P_q=Z_q$ the symmetry means $U$ is block diagonal in the basis of qubit $q$: it is a
+controlled operation with control $q$. If $P_q$ is $X_q$ or $Y_q$ the code changes the local
+frame with a single-qubit unitary $V_q$ such that $V_qP_qV_q\dg=Z_q$: the Hadamard $H$ for
+$X$ ($HXH=Z$) and $HS\dg$ for $Y$. The target is conjugated,
+$U'=VUV\dg$ with $V=V_0\otimes V_1\otimes V_2$ (\code{conjugate\_target}), and the whole
+pipeline runs on $U'$. A decomposition $U'=G'_{L-1}\cdots G'_0$ is mapped back by
+conjugating each block with the same locals on its pair,
+$G_k=V_{\text{pair}}\dg\,G'_k\,V_{\text{pair}}$ (\code{blocks\_to\_original\_frame}): since the $V$
+factors between consecutive blocks cancel in pairs, the product is exactly $U$. For the
+certificate the frame change is also done in interval arithmetic
+(\code{frame\_interval}, with a rigorous enclosure of $1/\sqrt2$).
+
+\subsection{The invariant family}
+
+Inside the frame, the circuit is restricted to commute with $Z_q$ exactly: every block
+touching qubit $q$ is block diagonal in that qubit, i.e.\ its generator may only contain
+$I$ or $Z$ on that position (\code{block\_mask}: $8$ of the $16$ coordinates survive per
+such block; $4$ if both qubits of the pair are symmetric). The parameter count for Toffoli
+on \code{tri} with $Z_0$ is $8+16+8+8+16=56$; for the \code{barenco} layout with $Z_0$ and
+$Z_2$ (after the $X_2\to Z_2$ frame change) it is $8+8+8+8+4=36$.
+
+The product of such blocks commutes with $Z_q$, so $M=WU\dg$ is block diagonal and only $32$
+(or $16$) reduced equations are non-trivial. The key empirical fact (Section~\ref{sec:res-sym})
+is that \emph{inside the family the solutions are regular}: the reduced Jacobian has full
+rank $32$ (or $16$). Intuitively, the continuous families of solutions that made the plain
+problem singular are themselves generated by the symmetry, and once the problem is posed
+inside the symmetric subgroup the brick-wall map is onto again.
+
+The sweeps and the Newton polish preserve the structure exactly (Sections~\ref{sec:sweeps-sym}
+and \ref{sec:newton}), the gauge analysis is done with the allowed coordinates and the
+surviving gauge moves, and the Krawczyk test certifies an exact decomposition of $U'$; the
+exact map back to $U$ is a conjugation by products of $H$ and $S\dg$, so the certified
+decomposition of the original gate is exact as well.
+
+%=====================================================================
+\section{Stage 4: Krawczyk certification}
+\label{sec:krawczyk}
+%=====================================================================
+
+\subsection{The idea in one dimension}
+
+Newton's iteration for $f(x)=0$ is $x\mapsto x-f(x)/f'(x)$. Krawczyk's insight (1969) is to
+evaluate a Newton-like map on a whole \emph{interval} $X$, using an interval enclosure of the
+derivative, and to conclude from a self-mapping property that a zero exists. For an
+approximate zero $\tilde x\in X$ and a fixed number $Y\approx1/f'(\tilde x)$ define
+\begin{equation}
+  K(X)\;=\;\tilde x-Yf(\tilde x)+\big(1-Yf'(X)\big)(X-\tilde x),
+\end{equation}
+where $f'(X)$ is an interval containing $f'(x)$ for every $x\in X$ and all operations are
+interval operations. The map $g(x)=x-Yf(x)$ has the same zeros as $f$ (if $Y\ne0$), and by
+the mean value theorem $g(X)\subseteq K(X)$. So if $K(X)$ lies strictly inside $X$, $g$ maps
+$X$ into itself and has a fixed point (a zero of $f$) by Brouwer's theorem; and since
+$\abs{1-Yf'(x)}<1$ on $X$, $g$ is a contraction and the zero is unique.
+
+\begin{example}
+$f(x)=x^2-2$, $\tilde x=1.4142$, $Y=1/(2\tilde x)=0.35356$, $X=[\tilde x-10^{-3},\tilde x+10^{-3}]$.
+Then $f'(X)=2X=[2.8264,2.8304]$, so $1-Yf'(X)=[-\sci{7.1}{-4},\sci{7.1}{-4}]$, and
+$Yf(\tilde x)=0.35356\cdot(-\sci{3.84}{-5})=-\sci{1.36}{-5}$. Hence
+\begin{align*}
+  K(X)&=1.4142+\sci{1.36}{-5}+[-\sci{7.1}{-4},\sci{7.1}{-4}]\cdot[-10^{-3},10^{-3}]\\
+      &=[1.4142136-\sci{7}{-7},\ 1.4142136+\sci{7}{-7}]\subset\interior X .
+\end{align*}
+Conclusion: there is exactly one zero of $f$ in $[1.4132,1.4152]$ (it is $\sqrt2$). The
+interval $K(X)$ is much narrower than $X$: a successful test typically has a lot of margin.
+\end{example}
+
+\subsection{The theorem in $n$ dimensions}
+
+\begin{theorem}[Krawczyk]
+Let $F:\mathbb{R}^n\to\mathbb{R}^n$ be continuously differentiable, $X$ a box, $\tilde x\in X$, $Y$
+any $n\times n$ matrix, and $F'(X)$ an interval matrix containing $F'(x)$ for all $x\in X$.
+If
+\[
+  K(X)\;:=\;\tilde x-YF(\tilde x)+\big(I-YF'(X)\big)(X-\tilde x)
+\]
+satisfies $K(X)\subset\interior X$, then $F$ has exactly one zero in $X$ (and $Y$ and every
+matrix in $F'(X)$ are non-singular).
+\end{theorem}
+$Y$ is taken to be the floating-point inverse of the midpoint Jacobian; it does not have to
+be exact, since any error in $Y$ only makes $I-YF'(X)$ larger and the test harder, never
+wrong. A rough sufficient condition for success with box radius $r$ and $\tilde x=0$ is
+\begin{equation}
+  \abs{YF(0)}_\infty+\norm{I-YF'(X)}_\infty\,r\;<\;r .
+  \label{eq:kraw-cond}
+\end{equation}
+The first term is the (amplified) residual of the numerical solution; the second grows
+linearly with $r$ because the Jacobian varies over the box. So $r$ must be large enough to
+swallow the residual and small enough that the Jacobian does not change much: there is a
+window of radii, and the certificate tries $r=10^{-10},10^{-9},\dots,10^{-5}$ in turn and
+reports the first success (\code{certify}).
+
+\subsection{What exactly is certified}
+\label{sec:kraw-object}
+
+A proof must refer to exact mathematical objects, not floating-point ones. The pipeline
+defines, from the polished float blocks $\hat G_k$ and the chosen free coordinates,
+\begin{equation}
+\begin{aligned}
+  G_k(h)&\;=\;\polar(\hat G_k)\;\exp\!\Big(i\sum_{j\in\text{free}_k}h_jB_j\Big),\\
+  W(h)&\;=\;G_{L-1}(h)\cdots G_0(h),\qquad F(h)\;=\;\text{reduced equations of }W(h)U\dg .
+\end{aligned}
+  \label{eq:exact-object}
+\end{equation}
+Three points deserve attention.
+\begin{itemize}
+\item $\hat G_k$ is unitary only to rounding ($\norm{\hat G_k\dg\hat G_k-I}\sim10^{-15}$). Its polar
+  factor is an exact unitary a distance $\sim10^{-15}$ away. Using it makes $W(h)$
+  \emph{exactly} unitary for every real $h$, so the reduced equations really force $M=I$.
+\item Only the $n_{\text{eq}}$ free coordinates vary; the frozen ones are fixed at $0$. This
+  is the gauge fix: $F:\mathbb{R}^{n_{\text{eq}}}\to\mathbb{R}^{n_{\text{eq}}}$ is square.
+\item The target $U$ enters as an \emph{interval matrix} enclosing the exact gate. It is
+  built by the function \code{gate\_interval\_bounds} of \code{gates.py} with
+  \code{mpmath}'s interval arithmetic and widened by one ulp. Entries such as $1/\sqrt2$ or
+  $\cos(\pi/6)$ are therefore handled exactly; the certificate is about the true gate, not
+  its float approximation. For a random
+  target the interval enclosure of the exact polar factor of the float matrix is used, so the
+  statement is about a well-defined exact unitary.
+\end{itemize}
+The certified statement is: \emph{in the box $\abs{h_j}\le r$ there is exactly one $h$ with
+$F(h)=0$, and for it $W(h)=U$ exactly (the sign condition $\Re M_{ii}>0$ is verified on the
+whole box).} Together with the frame change this proves that the exact gate has an exact
+decomposition into $L$ two-qubit unitaries on the given layout, each within about $r$ of the
+numerical blocks. It does \emph{not} prove that $L$ is minimal, nor anything about solutions
+outside the box.
+
+\subsection{Rigorous enclosure of the polar factor}
+\label{sec:polar-enc}
+
+With $E=\hat G\dg\hat G-I$ (an interval matrix with entries $\sim10^{-15}$),
+$\polar(\hat G)=\hat G(I+E)^{-1/2}$ and the binomial series
+$(I+E)^{-1/2}=I-\frac12E+\frac38E^2-\dots$ converges for $\norm{E}<1$. The code keeps the
+first two terms and bounds the rest: all binomial coefficients $\abs{\binom{-1/2}{m}}\le1$,
+so the remainder is at most $\sum_{m\ge2}\norm{E}^m=\norm{E}^2/(1-\norm{E})$ in the
+$\infty$-norm (\code{polar\_enclosure}). Each entry of the result is then widened by a box of
+that radius, about $10^{-30}$. The polar factor of a block-diagonal matrix is block diagonal,
+so the symmetry is preserved exactly.
+
+\subsection{Rigorous enclosure of the exponential and its derivatives}
+
+For the box $\abs{h_j}\le r$, the generator $H=\sum_jh_jB_j$ is an interval matrix and
+$\eta=\norm{H}_\infty$ is tiny ($\le$ a few times $r$). \code{exp\_series} evaluates the Taylor
+polynomial of degree $N=10$ of $e^{iH}$ in interval arithmetic and adds the remainder bound
+\begin{equation}
+  \norm{e^{iH}-\textstyle\sum_{m\le N}\frac{(iH)^m}{m!}}_\infty\;\le\;\frac{\eta^{N+1}}{(N+1)!}\cdot\frac1{1-\eta},
+\end{equation}
+valid for $\eta<1$ (a geometric-series bound on the tail). The derivative
+$\partial_{h_j}e^{iH}$ is needed for the interval Jacobian; it is obtained by differentiating
+the Taylor recursion term by term ($dP_m=(dP_{m-1}A+P_{m-1}\,iB_j)/m$ with $A=iH$) with the
+analogous remainder $\norm{B_j}\eta^N/N!/(1-\eta)$. With $r=10^{-10}$ these remainders are
+astronomically small; the enclosure is dominated by the interval widths of the inputs.
+
+\subsection{Assembling $F$, $F'$ and the test}
+
+\code{\_evaluate} builds, for a given radius, the interval blocks
+$\embed(\polar(\hat G_k)\,T_k)$ with $T_k$ the enclosure of the exponential, the interval
+prefix/suffix products, $M=WU\dg$, the reduced equations $F$ (an interval vector), and the
+columns of the interval Jacobian $S_k\,\embed(\polar(\hat G_k)\,\partial_jT_k)\,P_k\,U\dg$
+reduced in the same way. It is called twice: once with radius $0$ to get $F(0)$ and the
+midpoint Jacobian (whose float inverse is $Y$), and once with radius $r$ to get $F'(X)$ and
+the diagonal of $M$ over the box. Then
+\[
+  K\;=\;-Y\,F(0)+\big(I-Y\,F'(X)\big)\,[-r,r]^{n_{\text{eq}}},
+\]
+and the test succeeds if every component of $K$ lies strictly inside $[-r,r]$
+(\code{IR.contains\_interior}) and $\Re M_{ii}>0$ on the box (\code{krawczyk\_verify}). The
+diagnostic numbers stored with every certificate are $\max\abs{F(0)}$, $\max\abs{YF(0)}$,
+$\norm{I-YF'(X)}_\infty$, $\max\abs{K}$, the condition number of the midpoint Jacobian and
+$\min\Re M_{ii}$.
+
+\begin{example}[a certificate, number by number]
+Toffoli, \code{tri}, $L=5$, symmetry $Z_0$, $32$ free coordinates, $r=10^{-10}$ (a re-run of
+the pipeline; the stored row in \code{results.json} has the same magnitudes):
+\begin{center}\small
+\begin{tabular}{lr}
+\toprule
+$\max\abs{F(0)}$ (interval residual of the polished solution) & $\sci{7.3}{-14}$\\
+$\max\abs{YF(0)}$ & $\sci{3.8}{-13}$\\
+$\norm{I-YF'(X)}_\infty$ & $\sci{3.5}{-7}$\\
+$\max\abs{K}$ & $\sci{3.8}{-13}$\\
+box radius $r$ & $10^{-10}$\\
+$\min\Re M_{ii}$ over the box & $0.99999999538$\\
+condition number of the midpoint Jacobian & $7.6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Condition~\eqref{eq:kraw-cond} reads $\sci{3.8}{-13}+\sci{3.5}{-7}\cdot10^{-10}\ll10^{-10}$:
+the Krawczyk image is about $260$ times narrower than the box. Scanning the radius shows
+how the two terms compete: $\norm{I-YF'(X)}_\infty$ is $\sci{3.5}{-5}$ at $r=10^{-8}$,
+$\sci{3.5}{-3}$ at $10^{-6}$, $0.35$ at $10^{-4}$ (still a success, $\max\abs{K}=\sci{3.5}{-5}<10^{-4}$)
+and $36$ at $10^{-2}$ (failure). The growth is linear in $r$, as expected from the Lipschitz
+continuity of the Jacobian, and the test works over at least six orders of magnitude of $r$.
+The driver reports the first success, $10^{-10}$, which is why almost every certified row
+shows that value.
+\end{example}
+
+\begin{example}[a harder certificate]
+Random target, \code{tri}, $L=6$, no symmetry, $64$ free coordinates. Here the square
+Jacobian has $\sigma_{\min}=\sci{2.2}{-3}$ and condition number $882$. The residual
+$\max\abs{F(0)}=\sci{6.5}{-13}$ is amplified by $Y$ to $\max\abs{YF(0)}=\sci{6.5}{-10}$, which is
+\emph{larger} than $r=10^{-10}$: the first attempt fails. At $r=10^{-9}$ the test passes with
+$\max\abs{K}=\sci{6.6}{-10}$ and $\norm{I-YF'(X)}_\infty=0.016$. This is the reason the table
+shows $r=10^{-9}$ for that row, and it illustrates how the conditioning of the gauge-fixed
+system (Section~\ref{sec:gauge-fix}) controls the certificate.
+\end{example}
+
+\subsection{Why the plain Krawczyk test cannot work at a singular solution}
+
+$Y$ is the inverse of the midpoint Jacobian. At a singular solution the square Jacobian has
+singular values of order $10^{-16}$ (its condition number in the tables is $\sim10^{17}$),
+so $Y$ has entries of order $10^{16}$, $YF(0)$ is of order $10^{2}$ and $I-YF'(X)$ is huge.
+No box radius can satisfy Eq.~\eqref{eq:kraw-cond}. This is not a weakness of the
+implementation: the theorem genuinely requires an isolated root of a square system, and at
+a critical point the root is not isolated after any choice of $64$ coordinates. That is why
+the driver does not even call Krawczyk unless \code{regular} is true, and instead moves to
+the symmetry-reduced pass.
+
+%=====================================================================
+\section{The driver}
+\label{sec:driver}
+%=====================================================================
+
+\code{run\_known\_gates.py} runs, for every gate of the library plus one Haar-random
+target, and for every layout family, two passes:
+\begin{description}
+\item[Pass A (plain).] For $L=3,4,\dots,7$: sweeps (15 restarts, up to 500 sweeps, stop at
+  $1-F<10^{-10}$), Newton polish, and if exact ($\norm{W-U}_F<10^{-12}$) the gauge analysis;
+  if regular, Krawczyk. Stop at the first exact depth $L_{\text{exact}}$.
+\item[Pass B (symmetry reduced).] If pass A did not certify, for $L=L_{\text{exact}},\dots,7$
+  and for every candidate symmetry (single Paulis, then pairs): the same chain inside the
+  invariant family. Stop at the first certificate.
+\end{description}
+Seeds are deterministic functions of the layout, depth and symmetry, so runs are
+reproducible. The gates run in parallel in six processes; the whole experiment takes about
+$40$ seconds, with individual solves between $0.01$ and $4.5$ seconds (random targets are the
+slowest because the sweeps use all 500 iterations and all 15 restarts). Outputs are
+\code{results/results.json} (every row with all diagnostics), \code{results/results.md} (the
+table), \code{results/SUMMARY.md} (one line per gate and layout) and
+\code{results/circuits/*.npz} (the exact blocks in the original frame, the layout, the
+target, and the free and frozen coordinates).
+
+%=====================================================================
+\section{Experimental results on the gate library}
+\label{sec:results}
+%=====================================================================
+
+\subsection{The gate library}
+
+All gates are $8\times8$ with qubits $0,1$ as controls and qubit $2$ as target where
+applicable (\code{gates.py}):
+\begin{itemize}
+\item \textbf{Toffoli} ($CCX$), \textbf{CCZ}, \textbf{CCS} ($S=\diag(1,i)$), \textbf{CCH},
+  \textbf{CCRx$(\pi/3)$} and \textbf{Deutsch$(\pi/3)$} ($CC$-$(iR_x(\pi/3))$): doubly
+  controlled single-qubit gates, $\diag(I_6,V)$.
+\item \textbf{Fredkin} (controlled-SWAP, control $0$, swaps $\ket{101}\leftrightarrow\ket{110}$).
+\item \textbf{Peres}: Toffoli followed by $\text{CNOT}(0\to1)$.
+\item \textbf{Margolus}: Toffoli with a $-1$ phase on $\ket{101}$ (a relative-phase Toffoli,
+  implementable with 3 CNOTs).
+\item \textbf{RCCX}: the Qiskit relative-phase Toffoli ($-1$ on $\ket{101}$ and
+  $\mp i$ in the target block).
+\item \textbf{random}: a Haar-random $U(8)$ element (seed 1).
+\end{itemize}
+Each gate is defined once through a ``number backend'', which produces both the float matrix
+and the interval enclosure from the same formula, so there is no risk of certifying the
+wrong matrix.
+
+\subsection{Summary table}
+
+Table~\ref{tab:summary} reproduces \code{results/SUMMARY.md}: the minimal depth at which
+sweeps $+$ Newton reach an exact decomposition, the rank of the $64\times16L$ reduced
+Jacobian there, and the certificate obtained (depth, symmetry, extra dimensions, Krawczyk
+radius).
+
+\begin{small}
+\begin{longtable}{llcclccl}
+\caption{Minimal exact depth, plain rank, and certificate per gate and layout.}
+\label{tab:summary}\\
+\toprule
+gate & layout & $L_{\text{exact}}$ & rank/64 (plain) & certified at & sym & extra & $r$\\
+\midrule
+\endfirsthead
+\toprule
+gate & layout & $L_{\text{exact}}$ & rank/64 (plain) & certified at & sym & extra & $r$\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Toffoli & chain01 & 6 & 56 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Toffoli & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Toffoli & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+Toffoli & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+Toffoli & barenco & 5 & 50 & $L=5$ & $Z_0X_2$ & 6 & $10^{-10}$\\
+CCZ & chain01 & 6 & 58 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCZ & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCZ & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+CCZ & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+CCZ & barenco & 5 & 50 & $L=5$ & $Z_0Z_2$ & 6 & $10^{-10}$\\
+CCS & chain01 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCS & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCS & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+CCS & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+CCS & barenco & 5 & 50 & $L=5$ & $Z_0Z_2$ & 6 & $10^{-10}$\\
+CCH & chain01 & 6 & 57 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCH & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCH & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+CCH & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+CCH & barenco & 5 & 50 & not certified & -- & -- & --\\
+CCRx$(\pi/3)$ & chain01 & 6 & 58 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCRx$(\pi/3)$ & chain12 & 5 & 49 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+CCRx$(\pi/3)$ & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+CCRx$(\pi/3)$ & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+CCRx$(\pi/3)$ & barenco & 5 & 49 & $L=5$ & $Z_0X_2$ & 6 & $10^{-10}$\\
+Deutsch$(\pi/3)$ & chain01 & 6 & 58 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Deutsch$(\pi/3)$ & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Deutsch$(\pi/3)$ & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+Deutsch$(\pi/3)$ & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+Deutsch$(\pi/3)$ & barenco & 5 & 52 & $L=5$ & $Z_0X_2$ & 6 & $10^{-10}$\\
+Fredkin & chain01 & 6 & 58 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Fredkin & chain12 & 6 & 52 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Fredkin & tri & 5 & 52 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+Fredkin & tri\_rev & 6 & 57 & $L=6$ & $Z_0$ & 16 & $10^{-10}$\\
+Fredkin & barenco & 5 & 52 & not certified & -- & -- & --\\
+Peres & chain01 & 6 & 56 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Peres & chain12 & 5 & 45 & $L=6$ & $Z_0$ & 20 & $10^{-10}$\\
+Peres & tri & 5 & 50 & $L=5$ & $Z_0$ & 10 & $10^{-10}$\\
+Peres & tri\_rev & 5 & 50 & $L=5$ & $X_2$ & 10 & $10^{-10}$\\
+Peres & barenco & 5 & 52 & $L=5$ & $Z_0X_2$ & 6 & $10^{-10}$\\
+Margolus & chain01 & 4 & 43 & not certified & -- & -- & --\\
+Margolus & chain12 & 3 & 34 & not certified & -- & -- & --\\
+Margolus & tri & 5 & 49 & $L=6$ & $Z_0$ & 14 & $10^{-10}$\\
+Margolus & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+Margolus & barenco & 5 & 50 & not certified & -- & -- & --\\
+RCCX & chain01 & 4 & 43 & not certified & -- & -- & --\\
+RCCX & chain12 & 3 & 34 & not certified & -- & -- & --\\
+RCCX & tri & 5 & 50 & $L=6$ & $Z_0$ & 14 & $10^{-10}$\\
+RCCX & tri\_rev & 5 & 50 & $L=5$ & $Z_1$ & 10 & $10^{-10}$\\
+RCCX & barenco & 5 & 49 & not certified & -- & -- & --\\
+random & chain01 & 6 & 64 & $L=6$ & none & 12 & $10^{-10}$\\
+random & chain12 & 6 & 64 & $L=6$ & none & 12 & $10^{-10}$\\
+random & tri & 6 & 64 & $L=6$ & none & 12 & $10^{-9}$\\
+random & tri\_rev & 6 & 64 & $L=6$ & none & 12 & $10^{-10}$\\
+random & barenco & -- & -- & not certified & -- & -- & --\\
+\end{longtable}
+\end{small}
+
+In total $46$ of the $55$ (gate, layout) pairs were certified: the four random
+targets directly in the plain pass, the other $42$ through a symmetry family. The nine
+failures are discussed in Section~\ref{sec:res-fail}.
+
+\subsection{Minimal depths: the sweeps find the known constructions}
+\label{sec:res-depth}
+
+The first thing the sweeps tell us is the smallest $L$ at which each gate is exactly
+representable on each layout:
+\begin{itemize}
+\item \textbf{All doubly-controlled gates, Fredkin and Peres need five blocks on an
+  all-to-all layout and six on a nearest-neighbour chain.} Five all-to-all two-qubit gates is
+  the celebrated count of Barenco et al.\ for Toffoli (and of Smolin and DiVincenzo for
+  Fredkin), and the pipeline rediscovers it from random starts without being told. On the
+  chain, $L=5$ stalls at the same plateau as $L=4$ (Section~\ref{sec:plateaus}), so a sixth
+  block is required in these experiments: no five-block nearest-neighbour circuit was found
+  in any restart. Note that this is a \emph{numerical} statement:
+  the exact depths are certified, the non-existence at smaller depth is strongly suggested by
+  15 restarts all reaching the same plateau, but not proven.
+\item \textbf{The relative-phase Toffolis (Margolus, RCCX) need only three blocks} on the
+  chain $(1,2),(0,1),(1,2)$ (\code{chain12}, $L=3$), with sweeps reaching \emph{exactly} zero
+  infidelity ($1-F=-\sci{4}{-16}$, i.e.\ $F=1$ to rounding) before any Newton step. On
+  \code{chain01} they need four blocks (the extra $(0,1)$ block at the start is a local
+  padding, Section~\ref{sec:res-patterns}), and on the all-to-all layouts five. This matches
+  their known 3-CNOT implementations and shows that dropping the phases on
+  $\ket{101}$ buys two whole two-qubit gates.
+\item \textbf{CCRx$(\pi/3)$ and Peres reach five blocks on \code{chain12}} but not on
+  \code{chain01}: the first block position matters for these gates.
+\item \textbf{Fredkin on \code{tri\_rev} needs six blocks} while on \code{tri} it needs five.
+  The two layouts differ only in the order of the pairs, and Fredkin is not symmetric under
+  that reordering.
+\item \textbf{The random target needs six blocks on every layout.} At $L=5$ the effective
+  parameter count is exactly $64$ (Section~\ref{sec:counting}) but the sweeps plateau at
+  $1-F\approx\sci{8}{-3}$ to $\sci{2}{-2}$ and Newton confirms a non-zero least-squares
+  minimum (residual $0.40$). The brick-wall map at $L=5$ is \emph{not} onto $U(8)$: parameter
+  counting permits a root but does not deliver one. The \code{barenco} layout only exists at
+  $L=5$, so the random target is never reached there.
+\end{itemize}
+
+\subsection{Every known gate is a critical value}
+\label{sec:res-singular}
+
+The ``rank/64'' column of Table~\ref{tab:summary} is the second major finding. For every
+known gate and every layout the plain exact solution has a rank-deficient reduced Jacobian:
+$50$ at $L=5$ on the all-to-all layouts, $52$--$58$ at $L=6$ on the chains, as low as $34$ for the
+three-block Margolus. The gap in the singular values is always clean (values of order $1$
+followed by values of order $10^{-16}$), so this is not a numerical artefact. Only the random
+target is regular ($64/64$).
+
+The ``extra'' column quantifies what the missing rank means. At \code{tri}, $L=5$, the fibre
+through the solution has dimension $30$, of which $16$ are gauge and $14$ are genuine
+continuous families of distinct circuits. A generic unitary at $L=5$ would be an isolated
+point up to gauge (fibre dimension $16$). The known gates sit on a positive-dimensional
+family of decompositions, and that is precisely what makes them critical values of the
+brick-wall map (Section~\ref{sec:rank-test}). Section~\ref{sec:res-patterns} identifies these
+families explicitly.
+
+The practical consequence is that the Krawczyk test cannot be applied in the plain
+pass: the condition number of the gauge-fixed $64\times64$ Jacobian is $10^{17}$ to $10^{18}$
+(e.g.\ $\sigma_{\min}=\sci{4.5}{-19}$ for Toffoli on \code{tri}), $Y$ would be meaningless,
+and no box radius works.
+
+\subsection{The symmetry pass restores regularity}
+\label{sec:res-sym}
+
+Inside the invariant families the picture changes completely. The reduced Jacobian has
+full rank $32/32$ (or $16/16$ for two Paulis) in every certified row, the gauge-fixed square
+Jacobian has condition number between $4$ and $8$, and Krawczyk succeeds at the first radius
+$10^{-10}$ with $\max\abs{K}\approx10^{-13}$ to $10^{-12}$, hundreds of times smaller than
+the box. The families still have ``extra'' dimensions (10 for \code{tri} at $L=5$, 20 for the
+chains at $L=6$, 6 for \code{barenco}), but these are not an obstruction: regularity is about
+the equations being independent, not about the solution being isolated, and the gauge fix
+simply freezes enough coordinates to pick one representative of the family.
+
+Some details of \emph{which} symmetry works are informative:
+\begin{itemize}
+\item On \code{tri} $=(0,1),(1,2),(0,2),(0,1),(1,2)$ the symmetry $Z_0$ works for all
+  doubly-controlled gates: three blocks touch qubit $0$ and become controlled operations,
+  and the two $(1,2)$ blocks remain free. On \code{tri\_rev} $=(0,1),(0,2),(1,2),(0,1),(0,2)$
+  the same symmetry $Z_0$ \emph{fails} to find a solution at all (sweeps stall at $0.076$):
+  four of the five blocks would be controlled by qubit $0$, leaving only one free block, and
+  no exact circuit exists in that family. With $Z_1$ instead, the blocks touching qubit $1$ are
+  $(0,1),(1,2),(0,1)$ and the two $(0,2)$ blocks are free, the mirror image of the
+  \code{tri}/$Z_0$ situation, and the certificate goes through. The symmetric family must be
+  rich enough to contain a solution.
+\item Peres on \code{tri\_rev} certifies with $X_2$ (after the $X_2\to Z_2$ frame change) and
+  not with $Z_0$, again because of which blocks become constrained.
+\item The \code{barenco} order needs a \emph{two-Pauli} symmetry: with a single $Z_0$ or $X_2$
+  the family is still singular ($30/32$), but with $Z_0X_2$ (Toffoli, CCRx, Deutsch, Peres) or
+  $Z_0Z_2$ (CCZ, CCS) all five blocks become controlled operations, $16$ equations remain in
+  $36$ parameters, and the rank is $16/16$. CCH, Fredkin, Margolus and RCCX lack a
+  second commuting Pauli on a different qubit that would work (CCH and Margolus/RCCX only have $Z_0,Z_1$,
+  and the $Z_0Z_1$ family does not even contain a solution; Fredkin has only $Z_0$), so
+  the Barenco order is not certified for them.
+\item CCRx on \code{chain12} and Peres on \code{chain12} are exact at $L=5$ but every
+  single-Pauli family there is singular ($31/32$); the certificate needs $L=6$ with $Z_0$.
+  Likewise Margolus and RCCX on \code{tri} are exact at $L=5$ but only certified at $L=6$.
+\end{itemize}
+
+\subsection{The nine uncertified cases}
+\label{sec:res-fail}
+
+\begin{itemize}
+\item \textbf{Margolus and RCCX on the chains} ($L=3$ on \code{chain12}, $L=4$ on
+  \code{chain01}): exact, singular in the plain pass ($34/64$ and $43/64$), and singular inside
+  every symmetric family tested up to $L=7$ (ranks $26$--$31$ of $32$). Both gates commute
+  only with $Z_0$ and $Z_1$, and the $Z_1$ and $Z_0Z_1$ families contain no solution at all
+  (sweeps stall at $0.29$). The $Z_0$ family does contain the solutions but the map is not a
+  submersion there even at depth $7$. The three-block circuits are nevertheless exact to
+  $10^{-15}$ and have a simple closed form (Section~\ref{sec:res-patterns}); what is missing
+  is a certificate, not a solution. A different gauge-fixing strategy (e.g.\ fixing the
+  extra family parameters explicitly) would be needed.
+\item \textbf{CCH, Fredkin, Margolus, RCCX in the Barenco order}: exact at $L=5$ but no
+  suitable two-Pauli symmetry, as explained above.
+\item \textbf{random on \code{barenco}}: the layout only has five blocks and five is not
+  enough for a generic unitary.
+\end{itemize}
+
+\subsection{The random target: regular but close to a fold}
+\label{sec:res-random}
+
+The random target is the control experiment: it checks that the plain pipeline works when
+the mathematics says it should. Three observations tie back to the methods:
+\begin{itemize}
+\item The sweeps plateau at $1-F\approx10^{-5}$ ($\sci{5.8}{-5}$, $\sci{1.4}{-5}$,
+  $\sci{2.0}{-5}$, $\sci{4.6}{-5}$ on the four layouts; across 15 restarts the values range
+  from $\sci{3}{-6}$ to $\sci{3}{-3}$) and use all 500 iterations, far worse than the
+  $10^{-12}$ reached for the known gates. The reason is visible in the gauge-fixed
+  Jacobian: $\sigma_{\min}=0.011$ (\code{chain01}) and $0.0022$ (\code{tri}) instead of
+  $0.2$--$0.4$ for the symmetric families. The solution is regular but \emph{close to a fold}
+  of the brick-wall map, and alternating optimisation is slow in the nearly flat direction.
+\item Newton finishes the job in $14$ (\code{chain01}) and $27$ (\code{tri}) iterations, several
+  of them damped by the line search, and lands at $\sci{3}{-15}$.
+\item The certificate is correspondingly tighter: condition numbers $183$ and $882$,
+  $\norm{I-YF'(X)}_\infty$ of $\sci{2.6}{-4}$ and $0.016$ instead of $10^{-7}$, and on
+  \code{tri} the radius has to be raised to $10^{-9}$ because the amplified residual
+  $YF(0)$ exceeds $10^{-10}$.
+\end{itemize}
+Together with the failure at $L=5$ this confirms the design discussion's prediction that the
+parameter count ``permits a root but does not prove one'': at $L=6$ there are 12 extra
+dimensions of solutions (fibre $32$ minus gauge $20$), the map is onto, and certification is
+routine; at $L=5$ the map is not onto.
+
+\subsection{What the certified circuits look like: patterns}
+\label{sec:res-patterns}
+
+The scripts \code{analyze\_circuits.py}, \code{patterns.py} and \code{pattern\_tests.py} go
+beyond existence and ask what the solutions \emph{are}. Since the blocks are only defined up
+to gauge, they are compared through gauge-invariant quantities: the Makhlin invariants
+$(G_1,G_2)$ of each $4\times4$ block, and the equivalent Weyl-chamber coordinates
+$(c_1,c_2,c_3)$ of the canonical gate $\exp(i(c_1XX+c_2YY+c_3ZZ))$ to which the block is
+locally equivalent. In these coordinates CNOT is $(\pi/4,0,0)$, controlled-$\sqrt X$ is
+$(\pi/8,0,0)$, the $B$ gate is $(\pi/4,\pi/8,0)$, iSWAP is $(\pi/4,\pi/4,0)$ and SWAP is
+$(\pi/4,\pi/4,\pi/4)$. For a block that is controlled (block diagonal because of the
+symmetry) the controlled angle $\theta$, the eigenphase difference of $A_1A_0\dg$, is reported
+as well: CNOT has $\theta=\pi$, controlled-$\sqrt X$ has $\theta=\pi/2$.
+
+Two tools re-use the pipeline's machinery:
+\begin{itemize}
+\item \code{enumerate\_solutions} runs 24--40 random restarts of sweeps $+$ Newton inside a
+  symmetry family and records the spread of the per-block coordinates. A coordinate that is
+  the same in every solution is \emph{rigid}; one that varies belongs to a continuous family.
+\item \code{nice\_descent} walks along the solution manifold (the null space of the Jacobian
+  from Section~\ref{sec:newton}, re-polished by Newton after every step) to minimise the
+  distance of every block's invariants from the nearest point of the lattice
+  $(k_1,k_2,k_3)\pi/48$. Where this cost reaches $10^{-27}$ or so, the solution has exactly
+  rational Weyl coordinates, which is what a closed-form circuit looks like.
+\end{itemize}
+
+The main findings (\code{results/PATTERNS\_SUMMARY.md}):
+\begin{enumerate}
+\item \textbf{Every family contains exact rational circuits.} In all 54 (gate, layout)
+  families the descent reached circuits with all blocks on the $\pi/16$ or $\pi/24$ lattice,
+  with residual $\norm{W-U}\approx10^{-27}$ in extended precision, except that for most
+  six-block chains only five of six blocks could be pinned (the sixth lives in a
+  40-dimensional null space). The numerical solutions are not generic irrational points; the
+  families are foliated by rational circuits.
+\item \textbf{Doubly-controlled gates on all-to-all layouts form a generalised Barenco
+  family.} On \code{tri} with $Z_0$ (verified on every solution of Toffoli, CCZ, CCS, CCH):
+  blocks $0,2,3$ are controlled with angles $\{\theta^\star,\theta',\theta'\}$, where exactly
+  one block carries the special angle $\theta^\star$ equal to half the angle of the target
+  single-qubit gate ($\pi/2$ for Toffoli, CCZ, CCH; $\pi/4$ or $3\pi/4$ for CCS) and the other
+  two share a free angle $\theta'\in[\pi/2,\pi]$; and the two $(1,2)$ blocks have
+  \emph{identical} Weyl coordinates $M$, free in a two-dimensional region. This is Barenco's
+  $C\text{-}V\cdot\text{CNOT}\cdot C\text{-}V\dg\cdot\text{CNOT}\cdot C\text{-}V$ with the CNOTs
+  deformed to arbitrary controlled rotations and the $C$-$V$ pair deformed to an arbitrary pair
+  of equal two-qubit gates. The free parameters $\theta'$ and $M$ are exactly the ``extra''
+  dimensions that made the plain solution singular. Rational points include, for Toffoli,
+  $(\pi/8)\,|\,(\pi/4,\pi/8,0)\,|\,(\pi/8)\,|\,(\pi/8)\,|\,(\pi/4,\pi/8,0)$: three controlled-$\sqrt X$
+  and two $B$ gates.
+\item \textbf{Fredkin is rigid.} On \code{tri} with $Z_0$ every one of 40 solutions has
+  controlled angles $\{\pi,\pi,\pi/2\}$ and both $(1,2)$ blocks exactly in the $B$-gate class
+  $(\pi/4,\pi/8,0)$ (spread $0.000\pi$ across restarts). Only two circuits exist up to gauge,
+  differing in whether the controlled-$\sqrt X$ sits on $(0,2)$ or on the second $(0,1)$. This
+  reproduces the Smolin--DiVincenzo count of five gates and identifies their entangling
+  content: two $B$ gates, two CNOT-class and one controlled-$\sqrt X$-class gate.
+\item \textbf{Relative-phase Toffolis are $M\cdot\text{CNOT}\cdot M$.} On
+  $(1,2),(0,1),(1,2)$ the middle block is rigidly CNOT class and the two outer blocks always
+  have the same coordinates $(\pi/4,c_2,c_3)$ with $c_1=\pi/4$ rigid and $(c_2,c_3)$ free; the
+  simplest exact points are $M\in(\pi/4,\pi/6,0)$ and, for Margolus, $(\pi/4,\pi/8,\pi/16)$.
+  The four-block \code{chain01} version is the same circuit padded with a controlled-phase
+  block whose angle is free down to zero.
+\item \textbf{Six-block chains are floppy.} The nearest-neighbour families have a
+  40-dimensional null space (fibre) and no rigid block.
+\end{enumerate}
+Point 2 closes the loop with the gauge analysis: the ``extra'' dimensions counted in
+Section~\ref{sec:res-singular} are these family parameters, and the symmetry reduction works
+because, once the controlled structure is imposed, the remaining freedom is exactly what the
+gauge fix can freeze.
+
+\subsection{What the results tell us}
+
+Pulling the threads together:
+\begin{enumerate}
+\item \textbf{The methods work as designed.} Sweeps reliably reach $10^{-12}$ from random
+  starts in seconds; Newton converges quadratically to $10^{-15}$; the gauge analysis finds
+  exactly $4L-4$ gauge directions in the null space to $10^{-16}$; and Krawczyk certifies
+  every regular solution, usually at the first radius with hundreds of times margin.
+\item \textbf{The minimal depths match the literature} (5 all-to-all / 6 nearest-neighbour
+  for Toffoli-class gates and Fredkin, 3 for relative-phase Toffolis, 6 for a generic
+  unitary), now with rigorous existence proofs for the certified rows.
+\item \textbf{Well-known gates are special points of the brick-wall map.} They are critical
+  values, sitting on continuous families of decompositions (the generalised Barenco family,
+  the $M\cdot\text{CNOT}\cdot M$ family). A random gate is not. This is a geometric statement
+  about the map $U(4)^L\to U(8)$ that the plain certificate cannot see past, and that the
+  symmetry reduction turns into an advantage.
+\item \textbf{Symmetry is the key to certification.} 42 of the 46 certificates needed it,
+  and the choice of which Pauli (and on which layout) is dictated by which blocks become
+  constrained; the invariant family must still contain a solution.
+\item \textbf{The solution families contain exact rational circuits}, so closed-form
+  decompositions can be read off from the numerical ones.
+\item \textbf{Limits.} Minimality of $L$ is not proven; Margolus/RCCX on chains and four
+  gates in the Barenco order are exact but not certified because no available symmetry
+  family makes them regular; and \code{extra\_dim} overcounts when locals commute through
+  blocks.
+\end{enumerate}
+
+%=====================================================================
+\section{Glossary}
+%=====================================================================
+
+\begin{description}[style=nextline,leftmargin=0pt,itemsep=1pt]
+\item[Ansatz] The assumed form of the solution: a product of $L$ two-qubit blocks on a layout.
+\item[Block] One $4\times4$ unitary $G_k$ of the circuit.
+\item[Brick wall] The staggered arrangement of blocks (Figure~\ref{fig:brickwall}).
+\item[Certificate] A computer-assisted proof, here via Krawczyk's theorem, that an exact solution exists.
+\item[Condition number] $\sigma_{\max}/\sigma_{\min}$ of a square matrix; large means ill-posed.
+\item[Critical value] A value of a map at which the Jacobian is not onto; the known gates are critical values of the brick-wall map.
+\item[Environment] The $4\times4$ matrix $E_k$ with $\tr(U\dg W)=\tr(E_kG_k)$ when all other blocks are fixed.
+\item[Exact] A polished solution with $\norm{W-U}_F<10^{-12}$ (numerical notion, not a proof).
+\item[Extra dimensions] Fibre dimension minus gauge dimension: continuous families of genuinely different circuits.
+\item[Fibre] The set of parameter values giving the same $W$; its dimension at a solution is (parameters $-$ rank).
+\item[Fidelity] $\abs{\tr(U\dg W)}/8$; phase insensitive; $1$ means equality up to phase.
+\item[Frame change] Conjugation by local unitaries ($H$, $HS\dg$) that turns an $X$ or $Y$ symmetry into $Z$.
+\item[Gauge] A change of parameters that leaves $W$ unchanged; $4L-4$ dimensions.
+\item[Gauss--Newton] Newton's method applied in least-squares form to an overdetermined system.
+\item[Generator] The Hermitian $H$ with $G=e^{iH}$; its Pauli coordinates are the parameters $h_j$.
+\item[Interval arithmetic] Arithmetic on intervals with outward rounding, giving provable enclosures.
+\item[Jacobian] Matrix of first derivatives; reduced Jacobian: derivatives of the 64 (32, 16) reduced equations.
+\item[Krawczyk operator] $K(X)=\tilde x-YF(\tilde x)+(I-YF'(X))(X-\tilde x)$; $K(X)\subset\interior X$ proves a unique zero.
+\item[Layout] The list of qubit pairs the blocks act on.
+\item[Makhlin invariants, Weyl coordinates] Gauge-invariant labels of the local-equivalence class of a two-qubit gate.
+\item[Minimum-norm least squares] The shortest vector minimising $\norm{Jd+r}$; ignores null-space (gauge) directions.
+\item[Partial trace] Summing out one qubit of an $8\times8$ matrix to get a $4\times4$ one.
+\item[Pauli symmetry] A single-qubit Pauli $P_q$ with $[U,P_q]=0$.
+\item[Polar factor] The closest unitary to a matrix, $VW\dg$ from the SVD.
+\item[Reduced equations] The 64 real conditions on $M=WU\dg$ that force $M=I$ (with a sign check).
+\item[Regular / singular solution] Reduced Jacobian of full rank / rank deficient.
+\item[Residual] $\norm{W-U}_F$; the quantity driven to $10^{-15}$ by Newton.
+\item[Retraction] The update rule $G_k\leftarrow G_ke^{iH}$ that keeps blocks unitary.
+\item[Sweep] One forward or backward pass of polar updates over all blocks.
+\item[SVD] Singular value decomposition $A=V\Sigma W\dg$.
+\end{description}
+
+\end{document}

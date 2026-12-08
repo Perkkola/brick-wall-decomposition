@@ -1,0 +1,7 @@
+2 complete permutations of degree 15552; cycle types (largest 6): [[8330, 2732, 2420, 1464, 334, 194], [6863, 4495, 2837, 397, 182, 175]]
+degree 15552: minimal block sizes over 15551 betas: [7776, 15552]
+  stabiliser of a block of size 7776: 12 words, analysing its action on the block
+    degree 7776: minimal block sizes over 7775 betas: [7776]
+      primitive; symmetric group S_N
+degree 2: minimal block sizes over 1 betas: [2]
+  primitive; no long prime cycle found: imprimitive or small group (investigate block systems)
